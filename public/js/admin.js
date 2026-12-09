@@ -692,14 +692,22 @@ let allRecentTransactionsCache = [];
 
 function renderLedgerTransactionsRows(transactions) {
   const tbody = document.getElementById('led-transactions-tbody');
-  const tfoot = document.getElementById('led-transactions-tfoot');
+  const totalRow = document.getElementById('led-transactions-total-row');
   const countEl = document.getElementById('led-tx-count');
   if (countEl) countEl.innerText = (transactions || []).length;
+
+  // Ensure inline register date defaults to today and refresh live preview
+  const inlineDate = document.getElementById('reg-inline-date');
+  if (inlineDate && !inlineDate.value) {
+    inlineDate.value = new Date().toISOString().split('T')[0];
+  }
+  updateRegInlinePreview();
+
   if (!tbody) return;
 
   if (!transactions || transactions.length === 0) {
-    if (tfoot) tfoot.classList.add('hidden');
-    tbody.innerHTML = `<tr><td colspan="8" class="p-6 text-center text-gray-500 font-urdu">کوئی اندراج نہیں ملا۔</td></tr>`;
+    if (totalRow) totalRow.classList.add('hidden');
+    tbody.innerHTML = `<tr><td colspan="8" class="p-6 text-center text-gray-500 font-urdu">کوئی اندراج نہیں ملا۔ نیچے والی سطر میں پہلا اندراج درج کریں!</td></tr>`;
     return;
   }
 
@@ -765,8 +773,8 @@ function renderLedgerTransactionsRows(transactions) {
 
   tbody.innerHTML = rowsHtml + blankRowsHtml;
 
-  if (tfoot) {
-    tfoot.classList.remove('hidden');
+  if (totalRow) {
+    totalRow.classList.remove('hidden');
     const fNaam = document.getElementById('led-foot-naam');
     const fJama = document.getElementById('led-foot-jama');
     const fStatus = document.getElementById('led-foot-status');
@@ -778,6 +786,132 @@ function renderLedgerTransactionsRows(transactions) {
       fStatus.className = `col-jama-naam ${lastBal > 0 ? 'text-rose-700' : (lastBal < 0 ? 'text-emerald-700' : 'text-blue-700')}`;
     }
     if (fBaqaya) fBaqaya.innerText = Math.abs(lastBal).toLocaleString();
+  }
+}
+
+function getActiveLedgerBaseBalance() {
+  if (typeof window.activeLedgerCurrentBalance === 'number') {
+    return window.activeLedgerCurrentBalance;
+  }
+  const f = (allFarmersCache || []).find(x => x.id === activeFarmerIdForLedger);
+  if (f && f.currentBalance !== undefined) return Number(f.currentBalance) || 0;
+  if (Array.isArray(activeFarmerTransactionsCache) && activeFarmerTransactionsCache.length > 0) {
+    const last = activeFarmerTransactionsCache[activeFarmerTransactionsCache.length - 1];
+    if (last && last.balanceAfter !== undefined) return Number(last.balanceAfter) || 0;
+  }
+  return 0;
+}
+
+function onRegInlineAmountInput(which) {
+  const naamEl = document.getElementById('reg-inline-naam');
+  const jamaEl = document.getElementById('reg-inline-jama');
+  if (which === 'debit' && naamEl && Number(naamEl.value) > 0 && jamaEl) {
+    jamaEl.value = '';
+  } else if (which === 'credit' && jamaEl && Number(jamaEl.value) > 0 && naamEl) {
+    naamEl.value = '';
+  }
+  updateRegInlinePreview();
+}
+
+function updateRegInlinePreview() {
+  const statusEl = document.getElementById('reg-inline-status-preview');
+  const baqayaEl = document.getElementById('reg-inline-baqaya-preview');
+  if (!statusEl || !baqayaEl) return;
+
+  const baseBal = getActiveLedgerBaseBalance();
+  const naamAmt = Number(document.getElementById('reg-inline-naam')?.value) || 0;
+  const jamaAmt = Number(document.getElementById('reg-inline-jama')?.value) || 0;
+  const newBal = baseBal + naamAmt - jamaAmt;
+
+  statusEl.innerText = newBal > 0 ? 'نام' : (newBal < 0 ? 'جمع' : 'صاف');
+  statusEl.className = `col-jama-naam text-[11px] ${newBal > 0 ? 'text-rose-700' : (newBal < 0 ? 'text-emerald-700' : 'text-blue-700')}`;
+  baqayaEl.innerText = Math.abs(newBal).toLocaleString();
+}
+
+async function saveInlineRegisterEntry() {
+  if (!activeFarmerIdForLedger) {
+    alert('پہلے کسان کا کھاتہ کھولیں۔');
+    return;
+  }
+
+  const dateEl = document.getElementById('reg-inline-date');
+  const tafseelEl = document.getElementById('reg-inline-tafseel');
+  const safhaEl = document.getElementById('reg-inline-safha');
+  const naamEl = document.getElementById('reg-inline-naam');
+  const jamaEl = document.getElementById('reg-inline-jama');
+  const btn = document.getElementById('btn-reg-inline-save');
+
+  const date = (dateEl?.value || '').trim() || new Date().toISOString().split('T')[0];
+  const tafseel = (tafseelEl?.value || '').trim();
+  const pageNo = (safhaEl?.value || '').trim();
+  const naamAmt = Number(naamEl?.value) || 0;
+  const jamaAmt = Number(jamaEl?.value) || 0;
+
+  if (!tafseel) {
+    alert('براہ کرم تفصیل والے خانے میں لازمی لکھیں (مثلاً: 5 بوری یوریا یا نقد وصولی)۔');
+    tafseelEl?.focus();
+    return;
+  }
+  if (naamAmt > 0 && jamaAmt > 0) {
+    alert('ایک وقت میں صرف "نام" یا "جمع" میں رقم درج کریں، دونوں خانوں میں نہیں۔');
+    return;
+  }
+  if (naamAmt <= 0 && jamaAmt <= 0) {
+    alert('براہ کرم "نام" یا "جمع" میں سے کسی ایک خانے میں درست رقم درج کریں۔');
+    naamEl?.focus();
+    return;
+  }
+
+  const type = naamAmt > 0 ? 'debit' : 'credit';
+  const amount = naamAmt > 0 ? naamAmt : jamaAmt;
+  const category = type === 'debit' ? 'کھاتہ نام اندراج' : 'کھاتہ جمع اندراج';
+
+  const origHtml = btn ? btn.innerHTML : '';
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i>`;
+  }
+
+  try {
+    const res = await adminFetch(`/api/farmers/${activeFarmerIdForLedger}/transactions`, {
+      method: 'POST',
+      body: JSON.stringify({
+        type,
+        category,
+        productName: tafseel,
+        quantity: '',
+        unitPrice: 0,
+        description: tafseel,
+        amount,
+        date,
+        pageNo
+      })
+    });
+
+    if (res.ok) {
+      if (tafseelEl) tafseelEl.value = '';
+      if (safhaEl) safhaEl.value = '';
+      if (naamEl) naamEl.value = '';
+      if (jamaEl) jamaEl.value = '';
+      if (dateEl) dateEl.value = new Date().toISOString().split('T')[0];
+
+      await refreshActiveFarmerLedger();
+      await loadAllFarmers();
+      await loadAdminStats();
+      await loadRecentTransactions();
+      updateRegInlinePreview();
+      tafseelEl?.focus();
+    } else {
+      const data = await res.json().catch(() => ({}));
+      alert(data.error || 'کھاتہ اندراج محفوظ کرنے میں خرابی ہوئی۔');
+    }
+  } catch (err) {
+    alert('سرور سے رابطہ نہ ہو سکا۔ انٹرنیٹ چیک کریں۔');
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = origHtml;
+    }
   }
 }
 
@@ -1591,7 +1725,8 @@ async function refreshActiveFarmerLedger() {
       balElem.innerText = "Rs. 0 (صاف)";
     }
 
-    // Transactions list
+    // Transactions list & exact live balance
+    window.activeLedgerCurrentBalance = Number(f.currentBalance) || 0;
     activeFarmerTransactionsCache = f.transactions || [];
     const modalSearchInput = document.getElementById('modal-tx-search');
     if (modalSearchInput) modalSearchInput.value = '';
@@ -1929,48 +2064,50 @@ async function loadRecentTransactions() {
     if (badge) badge.innerText = allRecentTransactionsCache.length;
 
     if (!transactions || transactions.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="8" class="p-8 text-center text-gray-400 font-bold font-urdu">ابھی کوئی حالیہ کھاتہ اندراج موجود نہیں۔ نیا اندراج شامل کریں!</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="9" class="p-8 text-center text-gray-500 font-bold font-urdu">ابھی کوئی حالیہ کھاتہ اندراج موجود نہیں۔ نیا اندراج شامل کریں!</td></tr>`;
       return;
     }
 
     tbody.innerHTML = transactions.map(tx => {
       const isDebit = tx.type === 'debit';
+      const amt = Number(tx.amount || 0);
       const prodName = tx.productName || tx.description || 'زرعی مال';
-      const qtyRate = tx.quantity ? (tx.quantity + (tx.unitPrice ? ` @ Rs. ${Number(tx.unitPrice).toLocaleString()}` : '')) : '-';
-      const farmerLabel = tx.farmerName ? `${escapeHtml(tx.farmerName)} <span class="font-mono text-[10px] text-gray-400">(${tx.farmerId})</span>` : tx.farmerId;
+      const qtyRate = tx.quantity ? (tx.quantity + (tx.unitPrice ? ` @ Rs. ${Number(tx.unitPrice).toLocaleString()}` : '')) : '';
+      const farmerLabel = tx.farmerName ? `${escapeHtml(tx.farmerName)} <span class="font-mono text-[10px] text-slate-500">(${tx.farmerId})</span>` : tx.farmerId;
+      const safha = tx.pageNo || tx.safha || '-';
+      const rawBal = tx.balanceAfter !== undefined ? Number(tx.balanceAfter) : 0;
+      const balStatus = rawBal > 0 ? 'نام' : (rawBal < 0 ? 'جمع' : 'صاف');
+      const balStatusClass = rawBal > 0 ? 'text-rose-700' : (rawBal < 0 ? 'text-emerald-700' : 'text-blue-700');
 
       return `
-        <tr class="hover:bg-amber-50/40 transition">
-          <td class="p-3 text-gray-500 font-mono text-xs whitespace-nowrap">${tx.date || '-'}</td>
-          <td class="p-3 whitespace-nowrap">
-            <div class="font-extrabold text-gray-900">${farmerLabel}</div>
-            ${tx.farmerMobile ? `<div class="text-[10px] text-gray-500 font-mono" dir="ltr">${tx.farmerMobile}</div>` : ''}
+        <tr>
+          <td class="col-date">${escapeHtml(tx.date || '-')}</td>
+          <td class="p-2 whitespace-nowrap text-right">
+            <button type="button" onclick="openLedgerModal('${tx.farmerId}')" class="font-extrabold text-brand-900 hover:text-agroorange-700 underline decoration-dotted cursor-pointer text-right block">${farmerLabel}</button>
+            ${tx.farmerMobile ? `<div class="text-[10px] text-slate-500 font-mono" dir="ltr">${tx.farmerMobile}</div>` : ''}
           </td>
-          <td class="p-3">
-            <div class="font-bold text-gray-900">${escapeHtml(prodName)} ${tx.pageNo ? `<span class="bg-sky-100 text-sky-900 border border-sky-300 font-mono text-[10px] px-1.5 py-0.5 rounded ml-1">صفحہ: ${escapeHtml(tx.pageNo)}</span>` : ''}</div>
-            ${tx.description && tx.description !== prodName ? `<div class="text-[10px] text-gray-500">${escapeHtml(tx.description)}</div>` : ''}
-          </td>
-          <td class="p-3 font-semibold text-xs text-gray-700 whitespace-nowrap">${escapeHtml(qtyRate)}</td>
-          <td class="p-3 font-mono font-bold text-rose-600 whitespace-nowrap">
-            ${isDebit ? 'Rs. ' + Number(tx.amount || 0).toLocaleString() : '-'}
-          </td>
-          <td class="p-3 font-mono font-bold text-emerald-600 whitespace-nowrap">
-            ${!isDebit ? 'Rs. ' + Number(tx.amount || 0).toLocaleString() : '-'}
-          </td>
-          <td class="p-3 text-center whitespace-nowrap">
+          <td class="col-tafseel">
+            <div class="font-black text-slate-900 text-xs sm:text-sm">${escapeHtml(prodName)}</div>
+            ${qtyRate ? `<div class="text-[11px] font-bold text-brand-800 mt-0.5 font-mono">${escapeHtml(qtyRate)}</div>` : ''}
+            ${tx.description && tx.description !== prodName ? `<div class="text-[10px] text-slate-600 mt-0.5">${escapeHtml(tx.description)}</div>` : ''}
             ${tx.proofImage ? `
-              <button type="button" onclick="viewTransactionProof('${tx.id}')" class="bg-brand-50 hover:bg-brand-100 text-brand-900 border border-brand-300 px-2 py-1 rounded-lg text-xs font-bold inline-flex items-center gap-1 shadow-xs transition cursor-pointer">
-                <i class="fa-solid fa-file-invoice text-brand-600"></i> رسید
+              <button type="button" onclick="viewTransactionProof('${tx.id}')" class="mt-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-900 border border-indigo-300 px-2 py-0.5 rounded-lg text-[10px] font-bold inline-flex items-center gap-1 transition cursor-pointer">
+                <i class="fa-solid fa-file-invoice text-indigo-600"></i> رسید
               </button>
-            ` : '<span class="text-gray-300">-</span>'}
+            ` : ''}
           </td>
-          <td class="p-3 text-center whitespace-nowrap bg-amber-50/30">
-            <div class="inline-flex items-center gap-1.5 justify-center">
-              <button type="button" onclick="openEditTransactionModal('${tx.id}', '${tx.farmerId}')" title="اس اندراج میں غلطی درست / ایڈٹ کریں (Edit Transaction)" class="bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-400 font-black px-3 py-1.5 rounded-xl text-xs flex items-center gap-1.5 shadow-2xs transition cursor-pointer hover:scale-105 active:scale-95">
+          <td class="col-safha">${escapeHtml(safha)}</td>
+          <td class="col-naam">${isDebit ? amt.toLocaleString() : ''}</td>
+          <td class="col-jama">${!isDebit ? amt.toLocaleString() : ''}</td>
+          <td class="col-jama-naam ${balStatusClass}">${balStatus}</td>
+          <td class="col-baqaya">${Math.abs(rawBal).toLocaleString()}</td>
+          <td class="p-2 text-center whitespace-nowrap">
+            <div class="inline-flex items-center gap-1 justify-center">
+              <button type="button" onclick="openEditTransactionModal('${tx.id}', '${tx.farmerId}')" title="اس اندراج میں غلطی درست / ایڈٹ کریں (Edit Transaction)" class="bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-400 font-black px-2.5 py-1 rounded-lg text-[11px] flex items-center gap-1 shadow-2xs transition cursor-pointer">
                 <i class="fa-solid fa-pen-to-square text-amber-700"></i>
-                <span>ایڈٹ کریں</span>
+                <span>ایڈٹ</span>
               </button>
-              <button type="button" onclick="deleteTransaction('${tx.id}', '${tx.farmerId}')" title="اندراج ختم کریں (Delete)" class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-300 font-bold px-2 py-1.5 rounded-xl text-xs flex items-center gap-1 transition cursor-pointer">
+              <button type="button" onclick="deleteTransaction('${tx.id}', '${tx.farmerId}')" title="اندراج ختم کریں (Delete)" class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-300 font-bold px-2 py-1 rounded-lg text-[11px] flex items-center gap-1 transition cursor-pointer">
                 <i class="fa-solid fa-trash-can text-rose-500"></i>
               </button>
             </div>
@@ -1981,7 +2118,7 @@ async function loadRecentTransactions() {
 
   } catch (err) {
     console.error('loadRecentTransactions error:', err);
-    tbody.innerHTML = `<tr><td colspan="8" class="p-4 text-center text-rose-500 font-bold text-xs">حالیہ اندراجات لوڈ کرنے میں خرابی ہوئی۔</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="9" class="p-4 text-center text-rose-500 font-bold text-xs">حالیہ اندراجات لوڈ کرنے میں خرابی ہوئی۔</td></tr>`;
   }
 }
 

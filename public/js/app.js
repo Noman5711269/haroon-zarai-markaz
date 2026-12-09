@@ -841,14 +841,23 @@ function printKhataSlip() {
   }
 
   const printBody = document.getElementById('print-transactions-body');
+  const printFoot = document.getElementById('print-transactions-foot');
   if (printBody) {
     const txList = f.transactions || [];
+    let pNaam = 0;
+    let pJama = 0;
+    let pLastBal = Number(f.currentBalance) || 0;
+
     printBody.innerHTML = txList.map(tx => {
       const isDebit = tx.type === 'debit';
+      const amt = Number(tx.amount || 0);
+      if (isDebit) pNaam += amt;
+      else pJama += amt;
       const prodName = tx.productName || tx.description || 'زرعی مال';
       const qtyRate = tx.quantity ? (tx.quantity + (tx.unitPrice ? ` @ Rs. ${Number(tx.unitPrice).toLocaleString()}` : '')) : '';
       const safha = tx.pageNo || tx.safha || '-';
       const rawBal = tx.balanceAfter !== undefined ? Number(tx.balanceAfter) : 0;
+      pLastBal = rawBal;
       const balStatus = rawBal > 0 ? 'نام' : (rawBal < 0 ? 'جمع' : 'صاف');
       const statusCol = rawBal > 0 ? '#b91c1c' : (rawBal < 0 ? '#15803d' : '#2563eb');
 
@@ -861,13 +870,27 @@ function printKhataSlip() {
             ${tx.description && tx.description !== prodName ? `<br><small style="color:#475569; font-weight:normal;">${tx.description}</small>` : ''}
           </td>
           <td style="padding: 6px; border-left: 3px double #e07a5f; text-align: center; font-family: monospace;">${safha}</td>
-          <td style="padding: 6px; border-left: 3px double #e07a5f; text-align: center; color: #b91c1c; font-family: monospace; font-weight: bold;">${isDebit ? Number(tx.amount || 0).toLocaleString() : ''}</td>
-          <td style="padding: 6px; border-left: 3px double #e07a5f; text-align: center; color: #15803d; font-family: monospace; font-weight: bold;">${!isDebit ? Number(tx.amount || 0).toLocaleString() : ''}</td>
+          <td style="padding: 6px; border-left: 3px double #e07a5f; text-align: center; color: #b91c1c; font-family: monospace; font-weight: bold;">${isDebit ? amt.toLocaleString() : ''}</td>
+          <td style="padding: 6px; border-left: 3px double #e07a5f; text-align: center; color: #15803d; font-family: monospace; font-weight: bold;">${!isDebit ? amt.toLocaleString() : ''}</td>
           <td style="padding: 4px; border-left: 3px double #e07a5f; text-align: center; font-weight: bold; color: ${statusCol};">${balStatus}</td>
           <td style="padding: 6px; text-align: center; font-weight: bold; font-family: monospace;">${Math.abs(rawBal).toLocaleString()}</td>
         </tr>
       `;
     }).join('');
+
+    if (printFoot) {
+      const fStatus = pLastBal > 0 ? 'نام' : (pLastBal < 0 ? 'جمع' : 'صاف');
+      const fStatusCol = pLastBal > 0 ? '#b91c1c' : (pLastBal < 0 ? '#15803d' : '#2563eb');
+      printFoot.innerHTML = `
+        <tr>
+          <td colspan="3" style="padding: 7px; border-left: 3px double #d96b43; text-align: center;">کل میزان (ٹوٹل):</td>
+          <td style="padding: 7px; border-left: 3px double #d96b43; text-align: center; color: #b91c1c; font-family: monospace;">${pNaam.toLocaleString()}</td>
+          <td style="padding: 7px; border-left: 3px double #d96b43; text-align: center; color: #15803d; font-family: monospace;">${pJama.toLocaleString()}</td>
+          <td style="padding: 4px; border-left: 3px double #d96b43; text-align: center; color: ${fStatusCol};">${fStatus}</td>
+          <td style="padding: 7px; text-align: center; font-family: monospace;">${Math.abs(pLastBal).toLocaleString()}</td>
+        </tr>
+      `;
+    }
   }
 
   window.print();

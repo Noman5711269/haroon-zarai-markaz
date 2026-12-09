@@ -968,7 +968,7 @@ class Database {
     }
 
     const tx = {
-      id: "TX-" + Date.now().toString().slice(-6),
+      id: "TX-" + Date.now() + "-" + Math.floor(Math.random() * 900 + 100),
       date: txData.date || new Date().toISOString().split('T')[0],
       type: type, // 'debit' (مال خریدا / نام) or 'credit' (رقم جمع کروائی / جمع)
       category: txData.category || (type === 'debit' ? "ادھار مال و ادویات" : "نقد ادائیگی"),

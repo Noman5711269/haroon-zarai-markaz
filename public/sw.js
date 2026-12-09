@@ -1,5 +1,5 @@
-// Haroon Zarai Markaz PWA Service Worker (v1.9.4)
-const CACHE_NAME = 'hzm-pwa-v1.9.4';
+// Haroon Zarai Markaz PWA Service Worker (v1.9.5)
+const CACHE_NAME = 'hzm-pwa-v1.9.5';
 
 // Core static assets to pre-cache for instant loading & basic offline capability
 const CORE_ASSETS = [

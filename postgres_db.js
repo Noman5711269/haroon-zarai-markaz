@@ -544,7 +544,7 @@ class PostgresDB {
         const fRes = await this.query('SELECT * FROM farmers ORDER BY id DESC');
         let tRows = [];
         try {
-          const tRes = await this.query('SELECT * FROM transactions ORDER BY date ASC, created_at ASC');
+          const tRes = await this.query('SELECT * FROM transactions ORDER BY date ASC, created_at ASC, id ASC');
           tRows = tRes.rows || [];
         } catch (txErr) {
           console.warn('transactions fetch warning in getFarmers:', txErr.message);
@@ -616,7 +616,7 @@ class PostgresDB {
 
       let transactions = [];
       try {
-        const tRes = await this.query('SELECT * FROM transactions WHERE farmer_id = $1 ORDER BY date ASC, created_at ASC', [id]);
+        const tRes = await this.query('SELECT * FROM transactions WHERE farmer_id = $1 ORDER BY date ASC, created_at ASC, id ASC', [id]);
         transactions = tRes.rows.map(t => ({
           id: t.id,
           date: t.date,
@@ -798,7 +798,7 @@ class PostgresDB {
     ]);
 
     if (initialBal !== 0) {
-      const txId = "TX-" + Date.now().toString().slice(-6);
+      const txId = "TX-" + Date.now() + "-" + Math.floor(Math.random() * 900 + 100);
       await this.query(`
         INSERT INTO transactions (id, farmer_id, date, type, category, product_name, quantity, unit_price, description, amount, balance_after, added_by)
         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
@@ -904,6 +904,7 @@ class PostgresDB {
     if (this._ensuredTxPageNo) return;
     try {
       await this.query(`ALTER TABLE transactions ADD COLUMN IF NOT EXISTS page_no VARCHAR(50) DEFAULT '';`);
+      await this.query(`ALTER TABLE transactions ADD COLUMN IF NOT EXISTS proof_image TEXT DEFAULT '';`);
       this._ensuredTxPageNo = true;
     } catch (e) {
       // Ignore if already exists or permission warning
@@ -939,7 +940,7 @@ class PostgresDB {
       }
     }
 
-    const txId = "TX-" + Date.now().toString().slice(-6);
+    const txId = "TX-" + Date.now() + "-" + Math.floor(Math.random() * 900 + 100);
     const today = txData.date || new Date().toISOString().split('T')[0];
     const proofImage = txData.proofImage || txData.receiptImage || "";
 

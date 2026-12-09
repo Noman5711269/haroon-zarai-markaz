@@ -48,7 +48,7 @@
 
   <!-- FontAwesome Icons -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <link rel="stylesheet" href="/css/styles.css?v=9">
+  <link rel="stylesheet" href="/css/styles.css?v=10">
 
   <!-- Progressive Web App (PWA) Primary Meta Tags & Assets -->
   <meta name="theme-color" content="#062e1a">
@@ -1045,27 +1045,36 @@
             </div>
           </div>
 
-          <!-- Responsive Table for Recent Transactions -->
-          <div class="overflow-x-auto rounded-2xl border border-amber-200 shadow-inner">
-            <table class="w-full text-right text-xs md:text-sm">
-              <thead class="bg-amber-50/90 text-amber-950 font-black border-b border-amber-200">
-                <tr>
-                  <th class="p-3 whitespace-nowrap">تاریخ</th>
-                  <th class="p-3 whitespace-nowrap">کسان کا نام و آئی ڈی</th>
-                  <th class="p-3 whitespace-nowrap">تفصیل / سودا کا نام</th>
-                  <th class="p-3 whitespace-nowrap">مقدار و ریٹ</th>
-                  <th class="p-3 whitespace-nowrap text-rose-700">مال ادھار (Debit)</th>
-                  <th class="p-3 whitespace-nowrap text-emerald-700">رقم جمع (Credit)</th>
-                  <th class="p-3 text-center whitespace-nowrap">رسید ثبوت</th>
-                  <th class="p-3 text-center whitespace-nowrap bg-amber-100/60">غلطی درست / ایڈٹ کریں</th>
-                </tr>
-              </thead>
-              <tbody id="recent-transactions-tbody" class="divide-y divide-gray-100 font-medium bg-white">
-                <tr>
-                  <td colspan="8" class="p-6 text-center text-gray-400">حالیہ اندراجات لوڈ ہو رہے ہیں...</td>
-                </tr>
-              </tbody>
-            </table>
+          <!-- Responsive Table for Recent Transactions (کھاتہ بنام رجسٹر فارمیٹ) -->
+          <div class="khata-register-book">
+            <div class="khata-register-top">
+              <div class="khata-banaam-line">
+                <span class="khata-banaam-label">روزنامچہ کھاتہ رجسٹر (حالیہ اندراجات):</span>
+                <span class="khata-banaam-value text-sm font-bold text-emerald-900">تمام کسان کھاتوں کا تازہ ریکارڈ</span>
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="khata-register-table text-xs md:text-sm">
+                <thead>
+                  <tr>
+                    <th>تاریخ</th>
+                    <th>کھاتہ بنام (کسان)</th>
+                    <th>تفصیل</th>
+                    <th>صفحہ</th>
+                    <th class="text-rose-800">نام</th>
+                    <th class="text-emerald-800">جمع</th>
+                    <th class="col-jama-naam">جمع<br>نام</th>
+                    <th>بقایا</th>
+                    <th>ایکشن</th>
+                  </tr>
+                </thead>
+                <tbody id="recent-transactions-tbody">
+                  <tr>
+                    <td colspan="9" class="p-6 text-center text-gray-500 font-urdu">حالیہ اندراجات لوڈ ہو رہے ہیں...</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
 
@@ -2662,8 +2671,34 @@
             <tbody id="led-transactions-tbody">
               <!-- Filled by JS -->
             </tbody>
-            <tfoot id="led-transactions-tfoot" class="hidden">
-              <tr>
+            <tfoot id="led-transactions-tfoot">
+              <!-- Direct Register Entry Row (اس صفحے پر نیا اندراج براہ راست درج کریں) -->
+              <tr id="reg-inline-entry-row" class="bg-amber-50/90 border-t-2 border-amber-400">
+                <td class="p-1.5">
+                  <input type="date" id="reg-inline-date" class="w-full min-w-[110px] p-1.5 bg-white border border-sky-300 rounded-lg font-mono text-[11px] font-bold">
+                </td>
+                <td class="p-1.5">
+                  <input type="text" id="reg-inline-tafseel" onkeydown="if(event.key==='Enter'){event.preventDefault(); saveInlineRegisterEntry();}" placeholder="تفصیل لکھیں (دوا، کھاد، نقد وصولی...)" class="w-full min-w-[160px] p-1.5 bg-white border border-sky-300 rounded-lg text-xs font-bold">
+                </td>
+                <td class="p-1.5">
+                  <input type="text" id="reg-inline-safha" onkeydown="if(event.key==='Enter'){event.preventDefault(); saveInlineRegisterEntry();}" placeholder="صفحہ" class="w-16 p-1.5 bg-white border border-sky-300 rounded-lg font-mono text-xs text-center font-bold">
+                </td>
+                <td class="p-1.5">
+                  <input type="number" id="reg-inline-naam" oninput="onRegInlineAmountInput('debit')" onkeydown="if(event.key==='Enter'){event.preventDefault(); saveInlineRegisterEntry();}" placeholder="نام رقم" class="w-24 p-1.5 bg-rose-50 border border-rose-300 rounded-lg font-mono text-xs font-black text-rose-800 text-center">
+                </td>
+                <td class="p-1.5">
+                  <input type="number" id="reg-inline-jama" oninput="onRegInlineAmountInput('credit')" onkeydown="if(event.key==='Enter'){event.preventDefault(); saveInlineRegisterEntry();}" placeholder="جمع رقم" class="w-24 p-1.5 bg-emerald-50 border border-emerald-300 rounded-lg font-mono text-xs font-black text-emerald-800 text-center">
+                </td>
+                <td class="col-jama-naam text-[11px]" id="reg-inline-status-preview">-</td>
+                <td class="col-baqaya text-xs text-slate-700" id="reg-inline-baqaya-preview">-</td>
+                <td class="p-1.5 text-center whitespace-nowrap">
+                  <button type="button" id="btn-reg-inline-save" onclick="saveInlineRegisterEntry()" class="bg-emerald-700 hover:bg-emerald-800 text-white font-black px-2.5 py-1.5 rounded-lg text-[11px] flex items-center gap-1 mx-auto shadow-xs transition cursor-pointer">
+                    <i class="fa-solid fa-floppy-disk"></i>
+                    <span>محفوظ کریں</span>
+                  </button>
+                </td>
+              </tr>
+              <tr id="led-transactions-total-row" class="hidden">
                 <td colspan="3" class="text-center font-black text-slate-900">کل میزان (ٹوٹل):</td>
                 <td class="col-naam text-rose-700" id="led-foot-naam">0</td>
                 <td class="col-jama text-emerald-700" id="led-foot-jama">0</td>
@@ -2677,15 +2712,15 @@
       </div>
 
       <!-- Ledger Footer Buttons -->
-      <div class="mt-4 pt-3 border-t border-gray-100 flex items-center justify-between text-xs">
+      <div class="mt-4 pt-3 border-t border-gray-100 flex flex-wrap items-center justify-between gap-2 text-xs">
         <div class="text-gray-500">
           کل اندراجات: <span id="led-tx-count" class="font-bold text-gray-800 font-mono">0</span>
         </div>
-        <div class="flex gap-2">
-          <button onclick="printCurrentLedger()" class="bg-brand-800 hover:bg-brand-900 text-white font-bold px-4 py-2 rounded-xl flex items-center gap-1.5 transition">
-            <i class="fa-solid fa-print"></i> رسید پرنٹ کریں
+        <div class="flex flex-wrap gap-2">
+          <button onclick="printCurrentLedger()" class="bg-brand-800 hover:bg-brand-900 text-white font-bold px-4 py-2 rounded-xl flex items-center gap-1.5 transition cursor-pointer">
+            <i class="fa-solid fa-print"></i> کھاتہ پیج پرنٹ / PDF محفوظ کریں
           </button>
-          <button onclick="closeModal('modal-ledger')" class="bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold px-4 py-2 rounded-xl transition">
+          <button onclick="closeModal('modal-ledger')" class="bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold px-4 py-2 rounded-xl transition cursor-pointer">
             بند کریں
           </button>
         </div>
@@ -3457,8 +3492,8 @@
     </div>
   </div>
 
-  <script src="/js/admin.js?v=11"></script>
+  <script src="/js/admin.js?v=12"></script>
   <!-- PWA Service Worker & Install Prompt Manager -->
-  <script src="/js/pwa.js?v=11" defer></script>
+  <script src="/js/pwa.js?v=12" defer></script>
 </body>
 </html>
