@@ -978,13 +978,23 @@ class Database {
       description: description,
       amount: amount,
       balanceAfter: newBalance,
+      pageNo: String(txData.pageNo || txData.safha || "").trim(),
       addedBy: txData.addedBy || "ایڈمن ہارون",
       proofImage: txData.proofImage || txData.receiptImage || ""
     };
 
-    farmer.currentBalance = newBalance;
     if (!farmer.transactions) farmer.transactions = [];
     farmer.transactions.push(tx);
+
+    // Keep chronological order & recalculate running balance cleanly
+    farmer.transactions.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+    let running = 0;
+    for (const t of farmer.transactions) {
+      if (t.type === 'debit') running += t.amount;
+      else running -= t.amount;
+      t.balanceAfter = running;
+    }
+    farmer.currentBalance = running;
 
     this.write(db);
     return { farmer, transaction: tx };
@@ -1026,6 +1036,7 @@ class Database {
     if (updateData.quantity !== undefined) tx.quantity = updateData.quantity;
     if (updateData.unitPrice !== undefined) tx.unitPrice = Number(updateData.unitPrice) || 0;
     if (updateData.description !== undefined) tx.description = updateData.description;
+    if (updateData.pageNo !== undefined) tx.pageNo = String(updateData.pageNo || "").trim();
     if (updateData.amount !== undefined) {
       const amt = Number(updateData.amount);
       if (!isNaN(amt) && amt > 0) tx.amount = amt;
@@ -1033,7 +1044,8 @@ class Database {
     if (updateData.proofImage !== undefined) tx.proofImage = updateData.proofImage;
     tx.updatedAt = new Date().toISOString();
 
-    // Recalculate running balance for all transactions in order
+    // Sort chronologically and recalculate running balance
+    farmer.transactions.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
     let running = 0;
     for (const t of farmer.transactions) {
       if (t.type === 'debit') running += t.amount;

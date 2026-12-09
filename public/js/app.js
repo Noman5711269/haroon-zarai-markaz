@@ -551,6 +551,13 @@ function displayFarmerKhata(farmer) {
   setElemText('res-total-credit', `Rs. ${totalCredit.toLocaleString()}`);
   setElemText('res-net-balance', `Rs. ${bal.toLocaleString()}`);
 
+  // Register Header: کھاتہ بنام
+  const banaamParts = [farmer.name || '-'];
+  if (farmer.fatherName) banaamParts.push(`ولد ${farmer.fatherName}`);
+  if (farmer.village) banaamParts.push(`(${farmer.village})`);
+  setElemText('reg-farmer-name', banaamParts.join(' '));
+  setElemText('reg-farmer-id', farmer.id ? `کھاتہ نمبر: ${farmer.id}` : '');
+
   const txList = farmer.transactions || [];
   const custTxInput = document.getElementById('customer-tx-search-input');
   if (custTxInput) custTxInput.value = '';
@@ -562,9 +569,10 @@ function displayFarmerKhata(farmer) {
   }
 }
 
-// Render Customer Transactions Table
+// Render Customer Transactions Table (کھاتہ بنام رجسٹر فارمیٹ)
 function renderCustomerTransactionsRows(txList, isFiltered = false) {
   const tbody = document.getElementById('res-farmer-tx-body') || document.getElementById('res-transactions-tbody');
+  const tfoot = document.getElementById('res-farmer-tx-foot');
   const countBadge = document.getElementById('tx-count-badge');
   if (countBadge) {
     countBadge.innerText = `${txList ? txList.length : 0} اندراجات${isFiltered ? ' (تلاش شدہ)' : ''}`;
@@ -572,10 +580,11 @@ function renderCustomerTransactionsRows(txList, isFiltered = false) {
   if (!tbody) return;
 
   if (!txList || txList.length === 0) {
+    if (tfoot) tfoot.classList.add('hidden');
     tbody.innerHTML = `
       <tr>
-        <td colspan="7" class="p-8 text-center text-gray-400">
-          <i class="fa-solid fa-receipt text-3xl mb-2 text-gray-300 block"></i>
+        <td colspan="7" class="p-8 text-center text-gray-500 font-urdu">
+          <i class="fa-solid fa-book-open text-3xl mb-2 text-slate-300 block"></i>
           <span class="font-bold">${isFiltered ? 'کوئی اندراج تلاش کے مطابق نہیں ملا۔' : 'ابھی تک اس کھاتے میں کوئی لین دین درج نہیں ہے۔'}</span>
         </td>
       </tr>
@@ -583,53 +592,91 @@ function renderCustomerTransactionsRows(txList, isFiltered = false) {
     return;
   }
 
-  tbody.innerHTML = txList.map((tx) => {
+  let totalNaam = 0;
+  let totalJama = 0;
+  let lastBal = 0;
+
+  const rowsHtml = txList.map((tx, idx) => {
     const isDebit = tx.type === 'debit';
+    const amt = Number(tx.amount || 0);
+    if (isDebit) totalNaam += amt;
+    else totalJama += amt;
+
     const prodName = tx.productName || tx.description || 'زرعی مال / کھاتہ';
     const qtyRate = tx.quantity ? `${tx.quantity}${tx.unitPrice ? ` @ Rs. ${Number(tx.unitPrice).toLocaleString()}` : ''}` : '';
     const categoryLabel = tx.category || (isDebit ? 'ادھار مال' : 'نقد جمع');
-    const debitText = isDebit ? `Rs. ${Number(tx.amount || 0).toLocaleString()}` : '-';
-    const creditText = !isDebit ? `Rs. ${Number(tx.amount || 0).toLocaleString()}` : '-';
-    const balanceAfter = tx.balanceAfter !== undefined ? `Rs. ${Number(tx.balanceAfter).toLocaleString()}` : '-';
+    const safha = tx.pageNo || tx.safha || '-';
+    const naamText = isDebit ? amt.toLocaleString() : '';
+    const jamaText = !isDebit ? amt.toLocaleString() : '';
+    const rawBal = tx.balanceAfter !== undefined ? Number(tx.balanceAfter) : 0;
+    lastBal = rawBal;
+    const balStatus = rawBal > 0 ? 'نام' : (rawBal < 0 ? 'جمع' : 'صاف');
+    const balStatusColor = rawBal > 0 ? 'text-rose-700' : (rawBal < 0 ? 'text-emerald-700' : 'text-blue-700');
+    const balAbsText = Math.abs(rawBal).toLocaleString();
     const proofImg = tx.proofImage || tx.receiptImage || '';
 
     return `
-      <tr class="hover:bg-agroyellow-50/60 transition border-b border-gray-100">
-        <td class="p-3.5 whitespace-nowrap text-gray-600 font-mono text-xs font-bold">
+      <tr>
+        <td class="col-date">
           ${tx.date || '-'}
         </td>
-        <td class="p-3.5 whitespace-nowrap">
-          <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-black ${isDebit ? 'bg-rose-100 text-rose-800 border border-rose-200' : 'bg-emerald-100 text-emerald-800 border border-emerald-200'}">
-            <i class="fa-solid ${isDebit ? 'fa-arrow-up text-rose-600' : 'fa-arrow-down text-emerald-600'} text-[10px]"></i>
-            <span>${categoryLabel}</span>
-          </span>
+        <td class="col-tafseel">
+          <div class="font-black text-slate-900 text-xs sm:text-sm">${prodName}</div>
+          ${qtyRate ? `<div class="text-[11px] font-bold text-brand-800 mt-0.5"><span class="font-mono">${qtyRate}</span></div>` : ''}
+          ${tx.description && tx.description !== prodName ? `<div class="text-[11px] text-slate-600 mt-0.5">${tx.description}</div>` : ''}
+          <div class="flex flex-wrap items-center gap-2 mt-1">
+            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${isDebit ? 'bg-rose-100/80 text-rose-800' : 'bg-emerald-100/80 text-emerald-800'}">${categoryLabel}</span>
+            ${proofImg ? `
+              <button type="button" onclick="viewCustomerTxProof('${tx.id}')" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-900 border border-indigo-300 font-extrabold px-2 py-0.5 rounded-lg text-[10px] inline-flex items-center gap-1 transition cursor-pointer">
+                <i class="fa-solid fa-file-invoice text-indigo-600"></i>
+                <span>رسید دیکھیں</span>
+              </button>
+            ` : ''}
+          </div>
         </td>
-        <td class="p-3.5">
-          <div class="font-black text-gray-900 text-sm">${prodName}</div>
-          ${qtyRate ? `<div class="text-xs font-bold text-brand-800 mt-0.5"><i class="fa-solid fa-boxes-stacked text-[10px]"></i> مقدار و ریٹ: <span class="font-mono">${qtyRate}</span></div>` : ''}
-          ${tx.description && tx.description !== prodName ? `<div class="text-[11px] text-gray-500 mt-0.5">${tx.description}</div>` : ''}
-          ${tx.addedBy ? `<div class="text-[10px] text-gray-400 mt-0.5">درج کنندہ: ${tx.addedBy}</div>` : ''}
+        <td class="col-safha">
+          ${safha}
         </td>
-        <td class="p-3.5 whitespace-nowrap font-mono font-black text-rose-600 text-sm">
-          ${debitText}
+        <td class="col-naam">
+          ${naamText}
         </td>
-        <td class="p-3.5 whitespace-nowrap font-mono font-black text-emerald-600 text-sm">
-          ${creditText}
+        <td class="col-jama">
+          ${jamaText}
         </td>
-        <td class="p-3.5 whitespace-nowrap font-mono font-black text-gray-900 text-sm">
-          ${balanceAfter}
+        <td class="col-jama-naam ${balStatusColor}">
+          ${balStatus}
         </td>
-        <td class="p-3.5 whitespace-nowrap text-center">
-          ${proofImg ? `
-            <button type="button" onclick="viewCustomerTxProof('${tx.id}')" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-900 border border-indigo-300 font-extrabold px-2.5 py-1.5 rounded-xl text-xs inline-flex items-center gap-1.5 transition shadow-2xs cursor-pointer">
-              <i class="fa-solid fa-file-invoice text-indigo-600"></i>
-              <span>رسید دیکھیں</span>
-            </button>
-          ` : `<span class="text-gray-300 font-mono text-xs">-</span>`}
+        <td class="col-baqaya">
+          ${balAbsText}
         </td>
       </tr>
     `;
   }).join('');
+
+  // Add a few ruled blank lines if fewer than 5 entries to preserve authentic notebook feel
+  let blankRowsHtml = '';
+  const blankCount = Math.max(0, 4 - txList.length);
+  for (let i = 0; i < blankCount; i++) {
+    blankRowsHtml += `<tr class="khata-blank-row"><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>`;
+  }
+
+  tbody.innerHTML = rowsHtml + blankRowsHtml;
+
+  if (tfoot) {
+    tfoot.classList.remove('hidden');
+    const fNaam = document.getElementById('reg-foot-naam');
+    const fJama = document.getElementById('reg-foot-jama');
+    const fStatus = document.getElementById('reg-foot-status');
+    const fBaqaya = document.getElementById('reg-foot-baqaya');
+    const finalStatus = lastBal > 0 ? 'نام' : (lastBal < 0 ? 'جمع' : 'صاف');
+    if (fNaam) fNaam.innerText = totalNaam.toLocaleString();
+    if (fJama) fJama.innerText = totalJama.toLocaleString();
+    if (fStatus) {
+      fStatus.innerText = finalStatus;
+      fStatus.className = `col-jama-naam ${lastBal > 0 ? 'text-rose-700' : (lastBal < 0 ? 'text-emerald-700' : 'text-blue-700')}`;
+    }
+    if (fBaqaya) fBaqaya.innerText = Math.abs(lastBal).toLocaleString();
+  }
 }
 
 // Search inside customer's khata ledger
@@ -651,7 +698,8 @@ function triggerCustomerTxSearch() {
     const cat = (tx.category || '').toLowerCase();
     const amt = (tx.amount || '').toString();
     const qty = (tx.quantity || '').toLowerCase();
-    return prod.includes(q) || desc.includes(q) || date.includes(q) || cat.includes(q) || amt.includes(q) || qty.includes(q);
+    const safha = (tx.pageNo || '').toLowerCase();
+    return prod.includes(q) || desc.includes(q) || date.includes(q) || cat.includes(q) || amt.includes(q) || qty.includes(q) || safha.includes(q);
   });
 
   renderCustomerTransactionsRows(filtered, true);
@@ -770,6 +818,8 @@ function printKhataSlip() {
   setElemText('print-farmer-village', f.village || '-');
   setElemText('print-farmer-mobile', f.mobile || '-');
   setElemText('print-date', new Date().toLocaleString());
+  const printBanaam = `${f.name || '-'}${f.fatherName ? ' ولد ' + f.fatherName : ''}${f.village ? ' (' + f.village + ')' : ''} — ${f.id || ''}`;
+  setElemText('print-banaam-line', printBanaam);
 
   const printBal = document.getElementById('print-net-balance');
   const printTitle = document.getElementById('print-balance-title');
@@ -796,20 +846,25 @@ function printKhataSlip() {
     printBody.innerHTML = txList.map(tx => {
       const isDebit = tx.type === 'debit';
       const prodName = tx.productName || tx.description || 'زرعی مال';
-      const qtyRate = tx.quantity ? (tx.quantity + (tx.unitPrice ? ` @ Rs. ${Number(tx.unitPrice).toLocaleString()}` : '')) : '-';
+      const qtyRate = tx.quantity ? (tx.quantity + (tx.unitPrice ? ` @ Rs. ${Number(tx.unitPrice).toLocaleString()}` : '')) : '';
+      const safha = tx.pageNo || tx.safha || '-';
+      const rawBal = tx.balanceAfter !== undefined ? Number(tx.balanceAfter) : 0;
+      const balStatus = rawBal > 0 ? 'نام' : (rawBal < 0 ? 'جمع' : 'صاف');
+      const statusCol = rawBal > 0 ? '#b91c1c' : (rawBal < 0 ? '#15803d' : '#2563eb');
 
       return `
-        <tr>
-          <td style="padding: 6px; border: 1px solid #fdba74; text-align: center; font-family: monospace;">${tx.date || '-'}</td>
-          <td style="padding: 6px; border: 1px solid #fdba74; font-weight: bold;">
+        <tr style="border-bottom: 1px solid #bfdbfe;">
+          <td style="padding: 6px; border-left: 3px double #e07a5f; text-align: center; font-family: monospace;">${tx.date || '-'}</td>
+          <td style="padding: 6px; border-left: 3px double #e07a5f; font-weight: bold; text-align: right;">
             ${prodName}
-            ${tx.description && tx.description !== prodName ? `<br><small style="color:#6b7280; font-weight:normal;">${tx.description}</small>` : ''}
+            ${qtyRate ? `<br><small style="color:#065f46; font-weight:bold;">${qtyRate}</small>` : ''}
+            ${tx.description && tx.description !== prodName ? `<br><small style="color:#475569; font-weight:normal;">${tx.description}</small>` : ''}
           </td>
-          <td style="padding: 6px; border: 1px solid #fdba74; text-align: center;">${qtyRate}</td>
-          <td style="padding: 6px; border: 1px solid #fdba74; text-align: center;">${isDebit ? 'مال نام' : 'رقم جمع'}</td>
-          <td style="padding: 6px; border: 1px solid #fdba74; text-align: center; color: #b91c1c; font-family: monospace; font-weight: bold;">${isDebit ? ('Rs. ' + Number(tx.amount || 0).toLocaleString()) : '-'}</td>
-          <td style="padding: 6px; border: 1px solid #fdba74; text-align: center; color: #15803d; font-family: monospace; font-weight: bold;">${!isDebit ? ('Rs. ' + Number(tx.amount || 0).toLocaleString()) : '-'}</td>
-          <td style="padding: 6px; border: 1px solid #fdba74; text-align: center; font-weight: bold; font-family: monospace;">${tx.balanceAfter !== undefined ? ('Rs. ' + Number(tx.balanceAfter).toLocaleString()) : '-'}</td>
+          <td style="padding: 6px; border-left: 3px double #e07a5f; text-align: center; font-family: monospace;">${safha}</td>
+          <td style="padding: 6px; border-left: 3px double #e07a5f; text-align: center; color: #b91c1c; font-family: monospace; font-weight: bold;">${isDebit ? Number(tx.amount || 0).toLocaleString() : ''}</td>
+          <td style="padding: 6px; border-left: 3px double #e07a5f; text-align: center; color: #15803d; font-family: monospace; font-weight: bold;">${!isDebit ? Number(tx.amount || 0).toLocaleString() : ''}</td>
+          <td style="padding: 4px; border-left: 3px double #e07a5f; text-align: center; font-weight: bold; color: ${statusCol};">${balStatus}</td>
+          <td style="padding: 6px; text-align: center; font-weight: bold; font-family: monospace;">${Math.abs(rawBal).toLocaleString()}</td>
         </tr>
       `;
     }).join('');

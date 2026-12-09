@@ -48,7 +48,7 @@
 
   <!-- FontAwesome Icons -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <link rel="stylesheet" href="/css/styles.css?v=8">
+  <link rel="stylesheet" href="/css/styles.css?v=9">
 
   <!-- Progressive Web App (PWA) Primary Meta Tags & Assets -->
   <meta name="theme-color" content="#062e1a">
@@ -952,6 +952,22 @@
               <div>
                 <label class="block text-xs font-bold text-gray-600 mb-1">تفصیل / کاٹ / رطوبت / باردانہ نوٹ:</label>
                 <input type="text" id="quick-crop-notes" placeholder="صاف ستھرا مال، نمی 11 فیصد، تول کانٹا سلپ منسلک" class="w-full p-2 bg-white border border-yellow-200 rounded-xl font-medium text-xs">
+              </div>
+            </div>
+
+            <!-- REGISTER METADATA: DATE & SAFHA (تاریخ اور صفحہ نمبر) -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 bg-sky-50/70 border border-sky-200 rounded-2xl">
+              <div>
+                <label class="block text-xs font-bold text-slate-800 mb-1">
+                  <i class="fa-solid fa-calendar-days text-sky-700"></i> اندراج کی تاریخ (Date):
+                </label>
+                <input type="date" id="quick-tx-date" class="w-full p-2 bg-white border border-sky-300 rounded-xl font-mono font-bold text-xs text-slate-800">
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-800 mb-1">
+                  <i class="fa-solid fa-book-open text-amber-700"></i> کھاتہ صفحہ / بل نمبر (صفحہ - اختیاری):
+                </label>
+                <input type="text" id="quick-tx-page-no" placeholder="مثال: 12 یا بل-45" class="w-full p-2 bg-white border border-sky-300 rounded-xl font-mono font-bold text-xs text-slate-800">
               </div>
             </div>
 
@@ -2291,7 +2307,7 @@
 
   <!-- MODAL: FARMER FULL LEDGER (تفصیلی کھاتہ و اندراج) -->
   <div id="modal-ledger" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4">
-    <div class="bg-white rounded-3xl shadow-2xl border-2 border-brand-200 max-w-4xl w-full p-5 md:p-7 max-h-[95vh] flex flex-col">
+    <div class="bg-white rounded-3xl shadow-2xl border-2 border-brand-200 max-w-5xl w-full p-4 md:p-6 max-h-[95vh] overflow-y-auto flex flex-col">
       
       <!-- Ledger Header -->
       <div class="flex items-start justify-between pb-4 border-b border-agroorange-100">
@@ -2521,6 +2537,18 @@
             </div>
           </div>
 
+          <!-- REGISTER METADATA: DATE & SAFHA (تاریخ اور صفحہ نمبر) -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 p-2.5 bg-sky-50/70 border border-sky-200 rounded-2xl">
+            <div>
+              <label class="block text-[10px] font-bold text-slate-800 mb-0.5">تاریخ (Date):</label>
+              <input type="date" id="tx-date" class="w-full p-1.5 bg-white border border-sky-300 rounded-xl font-mono font-bold text-xs">
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-800 mb-0.5">صفحہ / بل نمبر (صفحہ):</label>
+              <input type="text" id="tx-page-no" placeholder="مثال: 15 یا بل-88" class="w-full p-1.5 bg-white border border-sky-300 rounded-xl font-mono font-bold text-xs">
+            </div>
+          </div>
+
           <!-- PROOF IMAGE UPLOAD (رسید یا پرچی کا تصویری ثبوت: کیمرہ یا گیلری) -->
           <div class="p-2.5 bg-agroyellow-50/70 border border-agroyellow-300 rounded-2xl flex flex-wrap items-center justify-between gap-2 text-xs">
             <div class="flex flex-wrap items-center gap-2">
@@ -2608,26 +2636,44 @@
         <span class="text-[11px] text-amber-800 bg-white border border-amber-300 px-2 py-0.5 rounded-lg whitespace-nowrap">بقایا بیلنس خودکار درست شمار ہوگا</span>
       </div>
 
-      <!-- Ledger Transactions Scrollable Table -->
-      <div class="flex-1 overflow-y-auto rounded-2xl border border-agroorange-200 shadow-inner">
-        <table class="w-full text-right text-xs md:text-sm">
-          <thead class="sticky top-0 bg-agroyellow-50 z-10 border-b border-agroyellow-200">
-            <tr class="font-bold text-gray-800">
-              <th class="p-3 whitespace-nowrap">تاریخ</th>
-              <th class="p-3 whitespace-nowrap text-agroorange-800">پیسے کس چیز کے ہیں (پراڈکٹ / سودا)</th>
-              <th class="p-3 whitespace-nowrap">مقدار و ریٹ</th>
-              <th class="p-3 whitespace-nowrap">زمرہ</th>
-              <th class="p-3 whitespace-nowrap text-rose-700">مال دیا / نام (Debit)</th>
-              <th class="p-3 whitespace-nowrap text-emerald-700">جمع وصولی (Credit)</th>
-              <th class="p-3 whitespace-nowrap">بقایا بیلنس</th>
-              <th class="p-3 text-center whitespace-nowrap">رسید / ثبوت</th>
-              <th class="p-3 text-center whitespace-nowrap">ایکشن (ترمیم و حذف)</th>
-            </tr>
-          </thead>
-          <tbody id="led-transactions-tbody" class="divide-y divide-gray-100 font-medium bg-white">
-            <!-- Filled by JS -->
-          </tbody>
-        </table>
+      <!-- Ledger Transactions Scrollable Table (کھاتہ بنام رجسٹر فارمیٹ) -->
+      <div class="flex-1 min-h-[260px] overflow-y-auto khata-register-book">
+        <div class="khata-register-top">
+          <div class="khata-banaam-line">
+            <span class="khata-banaam-label">کھاتہ بنام:</span>
+            <span class="khata-banaam-value" id="led-reg-farmer-name">-</span>
+          </div>
+          <span class="text-[11px] font-bold text-slate-600 font-mono" id="led-reg-farmer-id"></span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="khata-register-table text-xs md:text-sm">
+            <thead class="sticky top-0 z-10">
+              <tr>
+                <th>تاریخ</th>
+                <th>تفصیل</th>
+                <th>صفحہ</th>
+                <th class="text-rose-800">نام</th>
+                <th class="text-emerald-800">جمع</th>
+                <th class="col-jama-naam">جمع<br>نام</th>
+                <th>بقایا</th>
+                <th>ایکشن</th>
+              </tr>
+            </thead>
+            <tbody id="led-transactions-tbody">
+              <!-- Filled by JS -->
+            </tbody>
+            <tfoot id="led-transactions-tfoot" class="hidden">
+              <tr>
+                <td colspan="3" class="text-center font-black text-slate-900">کل میزان (ٹوٹل):</td>
+                <td class="col-naam text-rose-700" id="led-foot-naam">0</td>
+                <td class="col-jama text-emerald-700" id="led-foot-jama">0</td>
+                <td class="col-jama-naam" id="led-foot-status">-</td>
+                <td class="col-baqaya" id="led-foot-baqaya">0</td>
+                <td></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
       </div>
 
       <!-- Ledger Footer Buttons -->
@@ -2694,11 +2740,16 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <!-- Date -->
           <div>
             <label class="block text-xs font-bold text-gray-700 mb-1">تاریخ (Date): *</label>
             <input type="date" id="edit-tx-date" required class="w-full p-2.5 bg-gray-50 border border-gray-300 rounded-xl font-bold font-mono text-xs">
+          </div>
+          <!-- Safha / Page No -->
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">صفحہ / بل نمبر (صفحہ):</label>
+            <input type="text" id="edit-tx-page-no" placeholder="مثال: 15 یا بل-88" class="w-full p-2.5 bg-sky-50/70 border border-sky-300 rounded-xl font-bold font-mono text-xs">
           </div>
           <!-- Category -->
           <div>
@@ -3406,8 +3457,8 @@
     </div>
   </div>
 
-  <script src="/js/admin.js?v=10"></script>
+  <script src="/js/admin.js?v=11"></script>
   <!-- PWA Service Worker & Install Prompt Manager -->
-  <script src="/js/pwa.js?v=10" defer></script>
+  <script src="/js/pwa.js?v=11" defer></script>
 </body>
 </html>

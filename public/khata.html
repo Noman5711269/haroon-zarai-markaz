@@ -61,7 +61,7 @@
 
   <!-- Phosphor / FontAwesome Icons CDN -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <link rel="stylesheet" href="/css/styles.css?v=8">
+  <link rel="stylesheet" href="/css/styles.css?v=9">
 
   <!-- Progressive Web App (PWA) Primary Meta Tags & Assets -->
   <meta name="theme-color" content="#062e1a">
@@ -601,35 +601,60 @@
 
       </div>
 
-      <!-- Complete Transactions History Table -->
-      <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-xl border-2 border-gray-200">
-        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-6 pb-4 border-b border-gray-100">
+      <!-- Complete Transactions History Table (کھاتہ بنام رجسٹر فارمیٹ) -->
+      <div class="bg-white rounded-3xl p-4 sm:p-6 shadow-xl border-2 border-emerald-200">
+        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-4 pb-3 border-b border-gray-100">
           <div>
-            <h4 class="text-xl font-black text-gray-900 font-urdu">کھاتے کی مکمل تفصیل اور رسیدیں</h4>
-            <p class="text-xs text-gray-500 mt-0.5">ہر ادھار، وصولی، کھاد، بیج اور فصل کے حساب کا باضابطہ ریکارڈ</p>
+            <h4 class="text-xl font-black text-gray-900 font-urdu flex items-center gap-2">
+              <i class="fa-solid fa-book-open text-emerald-700"></i>
+              <span>کسان کھاتہ رجسٹر (کھاتہ بنام)</span>
+            </h4>
+            <p class="text-xs text-gray-500 mt-0.5">ہر ادھار (نام)، وصولی (جمع)، صفحہ نمبر اور بقایا میزان کا مکمل رجسٹر ریکارڈ</p>
           </div>
           <span class="text-xs font-bold bg-agroyellow-100 text-agroyellow-900 px-3 py-1.5 rounded-full border border-agroyellow-300" id="tx-count-badge">
             0 اندراجات
           </span>
         </div>
 
-        <div class="overflow-x-auto rounded-2xl border border-gray-200">
-          <table class="w-full text-right text-xs md:text-sm">
-            <thead class="bg-agroyellow-50/80 text-gray-700 font-black border-b border-gray-200">
-              <tr>
-                <th class="p-3.5 whitespace-nowrap">تاریخ</th>
-                <th class="p-3.5 whitespace-nowrap">مد / قسم</th>
-                <th class="p-3.5 whitespace-nowrap">تفصیل</th>
-                <th class="p-3.5 whitespace-nowrap text-rose-700">بنام (Debit)</th>
-                <th class="p-3.5 whitespace-nowrap text-emerald-700">جمع (Credit)</th>
-                <th class="p-3.5 whitespace-nowrap">میزان (Balance)</th>
-                <th class="p-3.5 whitespace-nowrap text-center">رسید ثبوت</th>
-              </tr>
-            </thead>
-            <tbody id="res-farmer-tx-body" class="divide-y divide-gray-100 font-medium">
-              <!-- Dynamically populated -->
-            </tbody>
-          </table>
+        <div class="khata-register-book">
+          <!-- Register Page Top Title: کھاتہ بنام -->
+          <div class="khata-register-top">
+            <div class="khata-banaam-line">
+              <span class="khata-banaam-label">کھاتہ بنام:</span>
+              <span class="khata-banaam-value" id="reg-farmer-name">-</span>
+            </div>
+            <div class="text-xs font-bold text-slate-600 flex items-center gap-3 font-mono" id="reg-farmer-meta">
+              <span id="reg-farmer-id"></span>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="khata-register-table text-xs md:text-sm">
+              <thead>
+                <tr>
+                  <th>تاریخ</th>
+                  <th>تفصیل</th>
+                  <th>صفحہ</th>
+                  <th class="text-rose-800">نام</th>
+                  <th class="text-emerald-800">جمع</th>
+                  <th class="col-jama-naam">جمع<br>نام</th>
+                  <th>بقایا</th>
+                </tr>
+              </thead>
+              <tbody id="res-farmer-tx-body">
+                <!-- Dynamically populated -->
+              </tbody>
+              <tfoot id="res-farmer-tx-foot" class="hidden">
+                <tr>
+                  <td colspan="3" class="text-center font-black text-slate-900">کل میزان (ٹوٹل):</td>
+                  <td class="col-naam text-rose-700" id="reg-foot-naam">0</td>
+                  <td class="col-jama text-emerald-700" id="reg-foot-jama">0</td>
+                  <td class="col-jama-naam" id="reg-foot-status">-</td>
+                  <td class="col-baqaya" id="reg-foot-baqaya">0</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
         </div>
       </div>
 
@@ -835,22 +860,28 @@
         <h2 style="margin: 0; font-size: 24px; color: #c2410c; font-family: monospace;" id="print-net-balance">Rs. 0</h2>
       </div>
 
-      <!-- Transactions Table -->
-      <table style="width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 25px;">
-        <thead>
-          <tr style="background: #fed7aa; border-bottom: 1px solid #ea580c;">
-            <th style="padding: 6px; border: 1px solid #fdba74;">تاریخ</th>
-            <th style="padding: 6px; border: 1px solid #fdba74;">پیسے کس چیز کے ہیں (پراڈکٹ / سودا تفصیل)</th>
-            <th style="padding: 6px; border: 1px solid #fdba74;">مقدار و ریٹ</th>
-            <th style="padding: 6px; border: 1px solid #fdba74;">قسم</th>
-            <th style="padding: 6px; border: 1px solid #fdba74; color: #b91c1c;">نام (Debit)</th>
-            <th style="padding: 6px; border: 1px solid #fdba74; color: #15803d;">جمع (Credit)</th>
-            <th style="padding: 6px; border: 1px solid #fdba74;">بقایا</th>
-          </tr>
-        </thead>
-        <tbody id="print-transactions-body">
-        </tbody>
-      </table>
+      <!-- Transactions Table (Register Format) -->
+      <div style="border: 2px solid #064e3b; background: #eef6fb; padding: 10px; border-radius: 6px; margin-bottom: 20px;">
+        <div style="display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px;">
+          <strong style="font-size: 16px;">کھاتہ بنام:</strong>
+          <span id="print-banaam-line" style="flex: 1; border-bottom: 1.5px solid #475569; padding: 0 6px; font-weight: bold; font-size: 15px;"></span>
+        </div>
+        <table style="width: 100%; border-collapse: collapse; font-size: 12px; background: #f5fafe;">
+          <thead>
+            <tr style="background: #e4f1f9; border-top: 3px double #d96b43; border-bottom: 3px double #d96b43;">
+              <th style="padding: 7px; border-left: 3px double #d96b43;">تاریخ</th>
+              <th style="padding: 7px; border-left: 3px double #d96b43;">تفصیل</th>
+              <th style="padding: 7px; border-left: 3px double #d96b43;">صفحہ</th>
+              <th style="padding: 7px; border-left: 3px double #d96b43; color: #b91c1c;">نام</th>
+              <th style="padding: 7px; border-left: 3px double #d96b43; color: #15803d;">جمع</th>
+              <th style="padding: 4px; border-left: 3px double #d96b43; font-size: 10px; width: 36px;">جمع/نام</th>
+              <th style="padding: 7px;">بقایا</th>
+            </tr>
+          </thead>
+          <tbody id="print-transactions-body">
+          </tbody>
+        </table>
+      </div>
 
       <!-- Footer Stamp & Sign -->
       <div style="display: flex; justify-content: space-between; margin-top: 40px; font-size: 12px;">
@@ -898,8 +929,8 @@
 
   <!-- Main JavaScript App -->
   <script src="/js/i18n.js?v=8"></script>
-  <script src="/js/app.js?v=8"></script>
+  <script src="/js/app.js?v=9"></script>
   <!-- PWA Service Worker & Install Prompt Manager -->
-  <script src="/js/pwa.js?v=8" defer></script>
+  <script src="/js/pwa.js?v=11" defer></script>
 </body>
 </html>

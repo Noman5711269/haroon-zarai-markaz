@@ -564,6 +564,7 @@ class PostgresDB {
             description: t.description,
             amount: Number(t.amount) || 0,
             balanceAfter: Number(t.balance_after) || 0,
+            pageNo: t.page_no || "",
             addedBy: t.added_by,
             proofImage: t.proof_image || ""
           });
@@ -627,6 +628,7 @@ class PostgresDB {
           description: t.description,
           amount: Number(t.amount) || 0,
           balanceAfter: Number(t.balance_after) || 0,
+          pageNo: t.page_no || "",
           addedBy: t.added_by,
           proofImage: t.proof_image || ""
         }));
@@ -898,9 +900,20 @@ class PostgresDB {
   }
 
   // --- 5. Transactions (Khata Ledger) ---
+  async ensureTransactionPageNoColumn() {
+    if (this._ensuredTxPageNo) return;
+    try {
+      await this.query(`ALTER TABLE transactions ADD COLUMN IF NOT EXISTS page_no VARCHAR(50) DEFAULT '';`);
+      this._ensuredTxPageNo = true;
+    } catch (e) {
+      // Ignore if already exists or permission warning
+    }
+  }
+
   async addTransaction(farmerId, txData) {
     this.clearCache('farmers');
     this.clearCache('stats');
+    await this.ensureTransactionPageNoColumn();
     const farmer = await this.getFarmerById(farmerId);
     if (!farmer) return null;
 
@@ -914,6 +927,7 @@ class PostgresDB {
     const productName = txData.productName || (type === 'credit' ? "نقد ادائیگی / فصل جمع" : "زرعی مال و ادویات");
     const quantity = txData.quantity || "";
     const unitPrice = Number(txData.unitPrice) || 0;
+    const pageNo = String(txData.pageNo || txData.safha || "").trim();
     let description = txData.description || "";
     if (!description) {
       if (quantity && unitPrice) {
@@ -932,8 +946,8 @@ class PostgresDB {
     // Insert transaction
     try {
       await this.query(`
-        INSERT INTO transactions (id, farmer_id, date, type, category, product_name, quantity, unit_price, description, amount, balance_after, added_by, proof_image)
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+        INSERT INTO transactions (id, farmer_id, date, type, category, product_name, quantity, unit_price, description, amount, balance_after, added_by, proof_image, page_no)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
       `, [
         txId,
         farmerId,
@@ -947,33 +961,68 @@ class PostgresDB {
         amount,
         newBalance,
         txData.addedBy || "ایڈمن ہارون",
-        proofImage
+        proofImage,
+        pageNo
       ]);
     } catch (e) {
-      await this.query(`
-        INSERT INTO transactions (id, farmer_id, date, type, category, product_name, quantity, unit_price, description, amount, balance_after, added_by)
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
-      `, [
-        txId,
-        farmerId,
-        today,
-        type,
-        txData.category || (type === 'debit' ? "ادھار مال و ادویات" : "نقد ادائیگی"),
-        productName,
-        quantity,
-        unitPrice,
-        description,
-        amount,
-        newBalance,
-        txData.addedBy || "ایڈمن ہارون"
-      ]);
+      try {
+        await this.query(`
+          INSERT INTO transactions (id, farmer_id, date, type, category, product_name, quantity, unit_price, description, amount, balance_after, added_by, proof_image)
+          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+        `, [
+          txId,
+          farmerId,
+          today,
+          type,
+          txData.category || (type === 'debit' ? "ادھار مال و ادویات" : "نقد ادائیگی"),
+          productName,
+          quantity,
+          unitPrice,
+          description,
+          amount,
+          newBalance,
+          txData.addedBy || "ایڈمن ہارون",
+          proofImage
+        ]);
+      } catch (e2) {
+        await this.query(`
+          INSERT INTO transactions (id, farmer_id, date, type, category, product_name, quantity, unit_price, description, amount, balance_after, added_by)
+          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+        `, [
+          txId,
+          farmerId,
+          today,
+          type,
+          txData.category || (type === 'debit' ? "ادھار مال و ادویات" : "نقد ادائیگی"),
+          productName,
+          quantity,
+          unitPrice,
+          description,
+          amount,
+          newBalance,
+          txData.addedBy || "ایڈمن ہارون"
+        ]);
+      }
+    }
+
+    // Recalculate chronological running balance if this entry is backdated or for exact ledger accuracy
+    const afterFarmer = await this.getFarmerById(farmerId);
+    let runningBalance = 0;
+    for (const t of (afterFarmer.transactions || [])) {
+      if (t.type === 'debit') runningBalance += t.amount;
+      else runningBalance -= t.amount;
+      if (Number(t.balanceAfter) !== runningBalance) {
+        await this.query('UPDATE transactions SET balance_after = $1 WHERE id = $2', [runningBalance, t.id]);
+      }
     }
 
     // Update farmer balance
     await this.query(`
       UPDATE farmers SET current_balance = $1 WHERE id = $2
-    `, [newBalance, farmerId]);
+    `, [runningBalance, farmerId]);
 
+    this.clearCache('farmers');
+    this.clearCache('stats');
     const updatedFarmer = await this.getFarmerById(farmerId);
     const savedTx = (updatedFarmer.transactions || []).find(t => t.id === txId);
     return { farmer: updatedFarmer, transaction: savedTx };
@@ -1295,6 +1344,9 @@ class PostgresDB {
   }
 
   async updateTransaction(farmerId, txId, updateData) {
+    this.clearCache('farmers');
+    this.clearCache('stats');
+    await this.ensureTransactionPageNoColumn();
     const farmer = await this.getFarmerById(farmerId);
     if (!farmer) return null;
 
@@ -1307,13 +1359,22 @@ class PostgresDB {
     const unitPrice = Number(updateData.unitPrice) || 0;
     const description = updateData.description || "";
     const proofImage = updateData.proofImage !== undefined ? updateData.proofImage : "";
+    const pageNo = updateData.pageNo !== undefined ? String(updateData.pageNo || "").trim() : undefined;
 
     try {
-      await this.query(`
-        UPDATE transactions
-        SET date = $1, type = $2, category = $3, product_name = $4, quantity = $5, unit_price = $6, description = $7, amount = $8, proof_image = $9
-        WHERE id = $10 AND farmer_id = $11
-      `, [date, type, category, productName, quantity, unitPrice, description, amount, proofImage, txId, farmerId]);
+      if (pageNo !== undefined) {
+        await this.query(`
+          UPDATE transactions
+          SET date = $1, type = $2, category = $3, product_name = $4, quantity = $5, unit_price = $6, description = $7, amount = $8, proof_image = $9, page_no = $10
+          WHERE id = $11 AND farmer_id = $12
+        `, [date, type, category, productName, quantity, unitPrice, description, amount, proofImage, pageNo, txId, farmerId]);
+      } else {
+        await this.query(`
+          UPDATE transactions
+          SET date = $1, type = $2, category = $3, product_name = $4, quantity = $5, unit_price = $6, description = $7, amount = $8, proof_image = $9
+          WHERE id = $10 AND farmer_id = $11
+        `, [date, type, category, productName, quantity, unitPrice, description, amount, proofImage, txId, farmerId]);
+      }
     } catch (e) {
       await this.query(`
         UPDATE transactions
@@ -1332,6 +1393,8 @@ class PostgresDB {
     }
 
     await this.query('UPDATE farmers SET current_balance = $1 WHERE id = $2', [runningBalance, farmerId]);
+    this.clearCache('farmers');
+    this.clearCache('stats');
     const finalFarmer = await this.getFarmerById(farmerId);
     const updatedTx = (finalFarmer.transactions || []).find(t => t.id === txId);
     return { farmer: finalFarmer, transaction: updatedTx };
@@ -1362,6 +1425,7 @@ class PostgresDB {
         description: r.description,
         amount: Number(r.amount) || 0,
         balanceAfter: Number(r.balance_after) || 0,
+        pageNo: r.page_no || '',
         addedBy: r.added_by,
         proofImage: r.proof_image || '',
         createdAt: r.created_at
