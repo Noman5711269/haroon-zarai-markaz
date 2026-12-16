@@ -346,9 +346,10 @@ async function loadAdminStats() {
   }
 }
 
-// 4. Farmers & Khata Management (Strictly Search-Only in Khata Portal)
+// 4. Farmers & Khata Management (Strictly Search-Only in Overview & Khata Portal)
 let recentFarmersOverviewCache = [];
 let activeFarmerSearchQuery = '';
+let activeOverviewSearchQuery = '';
 let searchedFarmersResult = [];
 
 function matchesFarmerSearch(f, query) {
@@ -369,6 +370,30 @@ function matchesFarmerSearch(f, query) {
     (f.cnic && String(f.cnic).toLowerCase().includes(q)) ||
     (qDigits.length >= 4 && ((fMobileDigits && fMobileDigits.includes(qDigits)) || (fCnicDigits && fCnicDigits.includes(qDigits))))
   );
+}
+
+function applyOverviewKhataSearchUI() {
+  const q = (activeOverviewSearchQuery || '').trim();
+  const clearBtn = document.getElementById('overview-farmer-search-clear');
+  const hiddenMsg = document.getElementById('overview-farmers-hidden-msg');
+  const tableWrap = document.getElementById('overview-farmers-table-wrap');
+
+  if (clearBtn) {
+    if (q) clearBtn.classList.remove('hidden');
+    else clearBtn.classList.add('hidden');
+  }
+
+  if (!q) {
+    if (tableWrap) tableWrap.classList.add('hidden');
+    if (hiddenMsg) hiddenMsg.classList.remove('hidden');
+    renderOverviewRecentFarmers([], false);
+    return;
+  }
+
+  const matched = (allFarmersCache || []).filter(f => matchesFarmerSearch(f, q));
+  if (hiddenMsg) hiddenMsg.classList.add('hidden');
+  if (tableWrap) tableWrap.classList.remove('hidden');
+  renderOverviewRecentFarmers(matched, true);
 }
 
 function applyActiveKhataSearchUI() {
@@ -404,15 +429,9 @@ async function loadAllFarmers() {
       allFarmersCache = await res.json();
       recentFarmersOverviewCache = allFarmersCache.slice(0, 10);
 
-      // Update Khata Portal UI strictly based on active search (never dumps full list)
+      // Update Khata Portal & Overview UI strictly based on active search (never dumps full list)
       applyActiveKhataSearchUI();
-
-      const overviewSearchInput = document.getElementById('overview-farmer-search');
-      if (overviewSearchInput && overviewSearchInput.value.trim()) {
-        filterOverviewRecentFarmers(overviewSearchInput.value);
-      } else {
-        renderOverviewRecentFarmers(recentFarmersOverviewCache);
-      }
+      applyOverviewKhataSearchUI();
 
       const bF = document.getElementById('badge-total-farmers');
       if (bF) bF.innerText = allFarmersCache.length;
@@ -423,12 +442,17 @@ async function loadAllFarmers() {
   }
 }
 
-function renderOverviewRecentFarmers(farmers) {
+function renderOverviewRecentFarmers(farmers, hasSearched = false) {
   const tbody = document.getElementById('overview-recent-farmers');
   if (!tbody) return;
 
+  if (!hasSearched) {
+    tbody.innerHTML = '';
+    return;
+  }
+
   if (farmers.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="7" class="p-4 text-center text-gray-400 font-bold">کوئی کسان نہیں ملا۔</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="7" class="p-4 text-center text-rose-600 font-bold">اس تلاش کے مطابق کوئی کسان کھاتہ نہیں ملا۔ براہ کرم درست نام، موبائل نمبر یا آئی ڈی چیک کریں۔</td></tr>`;
     return;
   }
 
@@ -484,36 +508,39 @@ function renderOverviewRecentFarmers(farmers) {
   }).join('');
 }
 
-// Live Search Filter for Overview Recent Farmers Table
-function filterOverviewRecentFarmers(val) {
-  const q = (val || '').trim().toLowerCase();
-  const clearBtn = document.getElementById('overview-farmer-search-clear');
-  if (clearBtn) {
-    if (q) clearBtn.classList.remove('hidden');
-    else clearBtn.classList.add('hidden');
-  }
-
-  const list = allFarmersCache || [];
+// Search-Only Filter for Overview Khata Table
+async function triggerOverviewFarmerSearch() {
+  const input = document.getElementById('overview-farmer-search');
+  const q = (input ? input.value : '').trim();
   if (!q) {
-    renderOverviewRecentFarmers(recentFarmersOverviewCache.length ? recentFarmersOverviewCache : list.slice(0, 10));
+    clearOverviewFarmerSearch();
+    showToast('کسان کا نام، موبائل نمبر، شناختی کارڈ یا آئی ڈی لکھ کر سرچ کریں', 'info');
+    if (input) input.focus();
     return;
   }
+  activeOverviewSearchQuery = q;
+  if (!allFarmersCache || allFarmersCache.length === 0) {
+    await loadAllFarmers();
+  } else {
+    applyOverviewKhataSearchUI();
+  }
+}
 
-  const filtered = list.filter(f => 
-    (f.name && f.name.toLowerCase().includes(q)) ||
-    (f.mobile && f.mobile.includes(q)) ||
-    (f.village && f.village.toLowerCase().includes(q)) ||
-    (f.cnic && f.cnic.includes(q)) ||
-    (String(f.id).includes(q))
-  );
-
-  renderOverviewRecentFarmers(filtered);
+function filterOverviewRecentFarmers(val) {
+  const q = (val || '').trim();
+  if (!q) {
+    clearOverviewFarmerSearch();
+    return;
+  }
+  activeOverviewSearchQuery = q;
+  applyOverviewKhataSearchUI();
 }
 
 function clearOverviewFarmerSearch() {
   const input = document.getElementById('overview-farmer-search');
   if (input) input.value = '';
-  filterOverviewRecentFarmers('');
+  activeOverviewSearchQuery = '';
+  applyOverviewKhataSearchUI();
 }
 
 function renderFarmersTable(farmers, hasSearched = false) {
