@@ -346,16 +346,66 @@ async function loadAdminStats() {
   }
 }
 
-// 4. Farmers & Khata Management
+// 4. Farmers & Khata Management (Strictly Search-Only in Khata Portal)
 let recentFarmersOverviewCache = [];
+let activeFarmerSearchQuery = '';
+let searchedFarmersResult = [];
 
-async function loadAllFarmers(search = '') {
+function matchesFarmerSearch(f, query) {
+  if (!f || !query) return false;
+  const q = String(query).trim().toLowerCase();
+  if (!q) return false;
+  const qDigits = q.replace(/\D/g, '');
+  const fMobileDigits = (f.mobile || '').replace(/\D/g, '');
+  const fCnicDigits = (f.cnic || '').replace(/\D/g, '');
+
+  return (
+    (f.id && String(f.id).toLowerCase().includes(q)) ||
+    (f.name && f.name.toLowerCase().includes(q)) ||
+    (f.nameEn && f.nameEn.toLowerCase().includes(q)) ||
+    (f.fatherName && f.fatherName.toLowerCase().includes(q)) ||
+    (f.village && f.village.toLowerCase().includes(q)) ||
+    (f.mobile && String(f.mobile).toLowerCase().includes(q)) ||
+    (f.cnic && String(f.cnic).toLowerCase().includes(q)) ||
+    (qDigits.length >= 4 && ((fMobileDigits && fMobileDigits.includes(qDigits)) || (fCnicDigits && fCnicDigits.includes(qDigits))))
+  );
+}
+
+function applyActiveKhataSearchUI() {
+  const q = (activeFarmerSearchQuery || '').trim();
+  populateQuickTxProductDropdown();
+
+  if (!q) {
+    searchedFarmersResult = [];
+    renderFarmersTable([], false);
+    populateQuickTxFarmerDropdown([]);
+    renderFilteredRecentTransactions();
+    return;
+  }
+
+  const matched = (allFarmersCache || []).filter(f => matchesFarmerSearch(f, q));
+  searchedFarmersResult = matched;
+  renderFarmersTable(matched, true);
+  populateQuickTxFarmerDropdown(matched);
+  if (matched.length === 1) {
+    const quickSel = document.getElementById('quick-tx-farmer');
+    if (quickSel) {
+      quickSel.value = matched[0].id;
+      onQuickTxFarmerChange(matched[0].id);
+    }
+  }
+  renderFilteredRecentTransactions();
+}
+
+async function loadAllFarmers() {
   try {
-    const res = await adminFetch(`/api/farmers?search=${encodeURIComponent(search)}`);
+    const res = await adminFetch('/api/farmers');
     if (res.ok) {
       allFarmersCache = await res.json();
       recentFarmersOverviewCache = allFarmersCache.slice(0, 10);
-      renderFarmersTable(allFarmersCache);
+
+      // Update Khata Portal UI strictly based on active search (never dumps full list)
+      applyActiveKhataSearchUI();
 
       const overviewSearchInput = document.getElementById('overview-farmer-search');
       if (overviewSearchInput && overviewSearchInput.value.trim()) {
@@ -366,8 +416,6 @@ async function loadAllFarmers(search = '') {
 
       const bF = document.getElementById('badge-total-farmers');
       if (bF) bF.innerText = allFarmersCache.length;
-      const countEl = document.getElementById('admin-farmer-count');
-      if (countEl) countEl.innerText = allFarmersCache.length;
       populatePayablesFarmerDropdowns();
     }
   } catch (err) {
@@ -468,21 +516,36 @@ function clearOverviewFarmerSearch() {
   filterOverviewRecentFarmers('');
 }
 
-function renderFarmersTable(farmers) {
+function renderFarmersTable(farmers, hasSearched = false) {
   const tbody = document.getElementById('admin-farmers-table-body');
   if (!tbody) return;
 
   const countEl = document.getElementById('admin-farmer-count');
-  if (countEl) countEl.innerText = farmers.length;
-  const badgeEl = document.getElementById('badge-total-farmers');
-  if (badgeEl) badgeEl.innerText = (allFarmersCache && allFarmersCache.length) || farmers.length;
+  if (countEl) countEl.innerText = hasSearched ? farmers.length : 0;
 
-  // Populate Quick Transaction Farmer and Product dropdowns
-  populateQuickTxFarmerDropdown(allFarmersCache.length ? allFarmersCache : farmers);
-  populateQuickTxProductDropdown();
+  if (!hasSearched) {
+    tbody.innerHTML = `
+      <tr>
+        <td colspan="8" class="p-8 text-center bg-emerald-50/30">
+          <div class="max-w-md mx-auto space-y-2">
+            <div class="w-12 h-12 mx-auto rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-xl border border-emerald-200">
+              <i class="fa-solid fa-magnifying-glass"></i>
+            </div>
+            <p class="font-black text-emerald-950 text-sm font-urdu">تمام کسانوں کی کھاتہ لسٹ مخفی رکھی گئی ہے</p>
+            <p class="text-xs text-gray-600 font-bold leading-relaxed">
+              کسی بھی کسان کا کھاتہ دیکھنے کے لیے اوپر سرچ باکس میں کسان کا نام، موبائل نمبر، شناختی کارڈ یا کھاتہ آئی ڈی لکھ کر
+              <span class="bg-emerald-700 text-white px-2 py-0.5 rounded-md mx-0.5">تلاش کریں (Search)</span>
+              بٹن دبائیں۔
+            </p>
+          </div>
+        </td>
+      </tr>
+    `;
+    return;
+  }
 
   if (farmers.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="8" class="p-8 text-center text-gray-400 font-bold">کوئی کسان کھاتہ نہیں ملا۔</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="8" class="p-8 text-center text-rose-600 font-bold">اس تلاش کے مطابق کوئی کسان کھاتہ نہیں ملا۔ براہ کرم درست نام، موبائل نمبر یا آئی ڈی چیک کریں۔</td></tr>`;
     return;
   }
 
@@ -561,23 +624,46 @@ function renderFarmersTable(farmers) {
   }).join('');
 }
 
-// Farmer search handlers & Search Button
-function triggerFarmerSearch() {
+// Farmer search handlers & Search Button (Strictly search-button/Enter driven)
+async function triggerFarmerSearch() {
   const input = document.getElementById('admin-farmer-search');
   const val = input ? input.value.trim() : '';
-  loadAllFarmers(val);
+
+  if (!val) {
+    activeFarmerSearchQuery = '';
+    applyActiveKhataSearchUI();
+    alert('براہ کرم کسان کا نام، موبائل نمبر، شناختی کارڈ یا کھاتہ آئی ڈی لکھ کر تلاش کریں۔');
+    input?.focus();
+    return;
+  }
+
+  activeFarmerSearchQuery = val;
+  if (!allFarmersCache || allFarmersCache.length === 0) {
+    await loadAllFarmers();
+  } else {
+    applyActiveKhataSearchUI();
+  }
 }
 
 function clearFarmerSearch() {
   const input = document.getElementById('admin-farmer-search');
   if (input) input.value = '';
-  loadAllFarmers('');
+  activeFarmerSearchQuery = '';
+  searchedFarmersResult = [];
+  const qInp = document.getElementById('quick-tx-farmer-search-input');
+  if (qInp) qInp.value = '';
+  const qClr = document.getElementById('quick-tx-farmer-search-clear');
+  if (qClr) qClr.classList.add('hidden');
+  applyActiveKhataSearchUI();
 }
 
 const farmerSearchInput = document.getElementById('admin-farmer-search');
 if (farmerSearchInput) {
   farmerSearchInput.addEventListener('input', (e) => {
-    loadAllFarmers(e.target.value.trim());
+    if (!e.target.value.trim()) {
+      activeFarmerSearchQuery = '';
+      applyActiveKhataSearchUI();
+    }
   });
 }
 
@@ -1091,9 +1177,16 @@ function populateQuickTxFarmerDropdown(farmers) {
   if (!select) return;
 
   const currentVal = select.value;
-  const list = farmers || allFarmersCache || [];
+  // Strictly avoid dumping all farmers if empty array or omitted
+  const list = Array.isArray(farmers) ? farmers : [];
 
-  select.innerHTML = `<option value="">-- کسان منتخب کریں (نام یا موبائل نمبر) --</option>` +
+  if (list.length === 0) {
+    select.innerHTML = `<option value="">-- کسان تلاش کرنے کے لیے سرچ بٹن استعمال کریں --</option>`;
+    onQuickTxFarmerChange('');
+    return;
+  }
+
+  select.innerHTML = `<option value="">-- سرچ شدہ کسان منتخب کریں (${list.length}) --</option>` +
     list.map(f => {
       const balStr = f.currentBalance > 0 
         ? `Rs. ${f.currentBalance.toLocaleString()} (ادھار)` 
@@ -1107,9 +1200,9 @@ function populateQuickTxFarmerDropdown(farmers) {
   }
 }
 
-// Live Filter & Search for Quick Khata Entry Farmer Selection
+// Search-only Filter for Quick Khata Entry Farmer Selection
 function filterQuickTxFarmerDropdown(query) {
-  const q = (query || '').trim().toLowerCase();
+  const q = (query || '').trim();
   const select = document.getElementById('quick-tx-farmer');
   const clearBtn = document.getElementById('quick-tx-farmer-search-clear');
   if (clearBtn) {
@@ -1120,17 +1213,11 @@ function filterQuickTxFarmerDropdown(query) {
 
   const list = allFarmersCache || [];
   if (!q) {
-    populateQuickTxFarmerDropdown(list);
+    populateQuickTxFarmerDropdown([]);
     return;
   }
 
-  const filtered = list.filter(f => 
-    (f.name && f.name.toLowerCase().includes(q)) ||
-    (f.mobile && f.mobile.includes(q)) ||
-    (f.village && f.village.toLowerCase().includes(q)) ||
-    (f.cnic && f.cnic.includes(q)) ||
-    (String(f.id).includes(q))
-  );
+  const filtered = list.filter(f => matchesFarmerSearch(f, q));
 
   if (filtered.length === 0) {
     select.innerHTML = `<option value="">-- کوئی کسان نہیں ملا ("${escapeHtml(q)}") --</option>`;
@@ -1153,7 +1240,13 @@ function filterQuickTxFarmerDropdown(query) {
 
 function triggerQuickTxFarmerSearchBtn() {
   const input = document.getElementById('quick-tx-farmer-search-input');
-  const val = input ? input.value : '';
+  const val = input ? input.value.trim() : '';
+  if (!val) {
+    populateQuickTxFarmerDropdown([]);
+    alert('براہ کرم کسان کا نام یا موبائل نمبر لکھ کر سرچ کریں۔');
+    input?.focus();
+    return;
+  }
   filterQuickTxFarmerDropdown(val);
 }
 
@@ -1301,17 +1394,17 @@ function quickOpenKhataTx(farmerId, mode = 'debit') {
     switchAdminTab('khata');
   }
 
+  const targetFarmer = (allFarmersCache || []).find(x => x.id === farmerId);
   const farmerSelect = document.getElementById('quick-tx-farmer');
   if (farmerSelect) {
-    populateQuickTxFarmerDropdown();
+    populateQuickTxFarmerDropdown(targetFarmer ? [targetFarmer] : []);
     farmerSelect.value = farmerId;
     onQuickTxFarmerChange(farmerId);
   }
 
   const searchInp = document.getElementById('quick-tx-farmer-search-input');
-  if (searchInp) {
-    const f = (allFarmersCache || []).find(x => x.id === farmerId);
-    if (f) searchInp.value = f.name;
+  if (searchInp && targetFarmer) {
+    searchInp.value = targetFarmer.name;
     const clearBtn = document.getElementById('quick-tx-farmer-search-clear');
     if (clearBtn) clearBtn.classList.remove('hidden');
   }
@@ -1537,9 +1630,11 @@ if (quickTxForm) {
         await loadAdminStats();
         await loadRecentTransactions();
         
-        // Re-select farmer and update displayed balance
+        // Re-select ONLY this farmer and update displayed balance
+        const updatedFarmerObj = (allFarmersCache || []).find(x => x.id === farmerId);
         const fSelect = document.getElementById('quick-tx-farmer');
-        if (fSelect) {
+        if (fSelect && updatedFarmerObj) {
+          populateQuickTxFarmerDropdown(searchedFarmersResult.length ? searchedFarmersResult : [updatedFarmerObj]);
           fSelect.value = farmerId;
           onQuickTxFarmerChange(farmerId);
         }
@@ -2048,77 +2143,115 @@ function closeProofViewer() {
 }
 
 // ==========================================
-// 7. RECENT TRANSACTIONS & KHATA EDIT SYSTEM
+// 7. RECENT TRANSACTIONS & KHATA EDIT SYSTEM (Shown ONLY for searched farmer)
 // ==========================================
-async function loadRecentTransactions() {
+function renderFilteredRecentTransactions() {
+  const card = document.getElementById('card-recent-khata-tx');
   const tbody = document.getElementById('recent-transactions-tbody');
   const badge = document.getElementById('recent-tx-badge');
   if (!tbody) return;
 
+  const q = (activeFarmerSearchQuery || '').trim();
+  if (!q || !Array.isArray(searchedFarmersResult) || searchedFarmersResult.length === 0) {
+    if (card) card.classList.add('hidden');
+    if (badge) badge.innerText = '0';
+    tbody.innerHTML = '';
+    return;
+  }
+
+  if (card) card.classList.remove('hidden');
+
+  const allowedIds = new Set(searchedFarmersResult.map(f => f.id));
+  // Build transactions list directly from matched farmers + recent cache so even older transactions of searched farmer show
+  const txList = [];
+  searchedFarmersResult.forEach(f => {
+    (f.transactions || []).forEach(tx => {
+      txList.push({
+        ...tx,
+        farmerId: f.id,
+        farmerName: f.name,
+        farmerMobile: f.mobile || ''
+      });
+    });
+  });
+
+  // Sort newest first for edit convenience
+  txList.sort((a, b) => (b.date || '').localeCompare(a.date || '') || String(b.id || '').localeCompare(String(a.id || '')));
+
+  // Fallback to allRecentTransactionsCache filtered by allowedIds if transactions array wasn't attached
+  const finalTransactions = txList.length > 0
+    ? txList
+    : (allRecentTransactionsCache || []).filter(tx => allowedIds.has(tx.farmerId));
+
+  if (badge) badge.innerText = finalTransactions.length;
+
+  if (finalTransactions.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="9" class="p-8 text-center text-gray-500 font-bold font-urdu">اس سرچ کردہ کسان کے کھاتے میں ابھی تک کوئی اندراج موجود نہیں ہے۔</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = finalTransactions.map(tx => {
+    const isDebit = tx.type === 'debit';
+    const amt = Number(tx.amount || 0);
+    const prodName = tx.productName || tx.description || 'زرعی مال';
+    const qtyRate = tx.quantity ? (tx.quantity + (tx.unitPrice ? ` @ Rs. ${Number(tx.unitPrice).toLocaleString()}` : '')) : '';
+    const farmerLabel = tx.farmerName ? `${escapeHtml(tx.farmerName)} <span class="font-mono text-[10px] text-slate-500">(${tx.farmerId})</span>` : tx.farmerId;
+    const safha = tx.pageNo || tx.safha || '-';
+    const rawBal = tx.balanceAfter !== undefined ? Number(tx.balanceAfter) : 0;
+    const balStatus = rawBal > 0 ? 'نام' : (rawBal < 0 ? 'جمع' : 'صاف');
+    const balStatusClass = rawBal > 0 ? 'text-rose-700' : (rawBal < 0 ? 'text-emerald-700' : 'text-blue-700');
+
+    return `
+      <tr>
+        <td class="col-date">${escapeHtml(tx.date || '-')}</td>
+        <td class="p-2 whitespace-nowrap text-right">
+          <button type="button" onclick="openLedgerModal('${tx.farmerId}')" class="font-extrabold text-brand-900 hover:text-agroorange-700 underline decoration-dotted cursor-pointer text-right block">${farmerLabel}</button>
+          ${tx.farmerMobile ? `<div class="text-[10px] text-slate-500 font-mono" dir="ltr">${tx.farmerMobile}</div>` : ''}
+        </td>
+        <td class="col-tafseel">
+          <div class="font-black text-slate-900 text-xs sm:text-sm">${escapeHtml(prodName)}</div>
+          ${qtyRate ? `<div class="text-[11px] font-bold text-brand-800 mt-0.5 font-mono">${escapeHtml(qtyRate)}</div>` : ''}
+          ${tx.description && tx.description !== prodName ? `<div class="text-[10px] text-slate-600 mt-0.5">${escapeHtml(tx.description)}</div>` : ''}
+          ${tx.proofImage ? `
+            <button type="button" onclick="viewTransactionProof('${tx.id}')" class="mt-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-900 border border-indigo-300 px-2 py-0.5 rounded-lg text-[10px] font-bold inline-flex items-center gap-1 transition cursor-pointer">
+              <i class="fa-solid fa-file-invoice text-indigo-600"></i> رسید
+            </button>
+          ` : ''}
+        </td>
+        <td class="col-safha">${escapeHtml(safha)}</td>
+        <td class="col-naam">${isDebit ? amt.toLocaleString() : ''}</td>
+        <td class="col-jama">${!isDebit ? amt.toLocaleString() : ''}</td>
+        <td class="col-jama-naam ${balStatusClass}">${balStatus}</td>
+        <td class="col-baqaya">${Math.abs(rawBal).toLocaleString()}</td>
+        <td class="p-2 text-center whitespace-nowrap">
+          <div class="inline-flex items-center gap-1 justify-center">
+            <button type="button" onclick="openEditTransactionModal('${tx.id}', '${tx.farmerId}')" title="اس اندراج میں غلطی درست / ایڈٹ کریں (Edit Transaction)" class="bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-400 font-black px-2.5 py-1 rounded-lg text-[11px] flex items-center gap-1 shadow-2xs transition cursor-pointer">
+              <i class="fa-solid fa-pen-to-square text-amber-700"></i>
+              <span>ایڈٹ</span>
+            </button>
+            <button type="button" onclick="deleteTransaction('${tx.id}', '${tx.farmerId}')" title="اندراج ختم کریں (Delete)" class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-300 font-bold px-2 py-1 rounded-lg text-[11px] flex items-center gap-1 transition cursor-pointer">
+              <i class="fa-solid fa-trash-can text-rose-500"></i>
+            </button>
+          </div>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+async function loadRecentTransactions() {
+  const tbody = document.getElementById('recent-transactions-tbody');
+  if (!tbody) return;
+
   try {
-    const res = await adminFetch('/api/transactions?limit=25');
+    const res = await adminFetch('/api/transactions?limit=50');
     if (!res.ok) throw new Error('Failed to load recent transactions');
     const transactions = await res.json();
     allRecentTransactionsCache = transactions || [];
-
-    if (badge) badge.innerText = allRecentTransactionsCache.length;
-
-    if (!transactions || transactions.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="9" class="p-8 text-center text-gray-500 font-bold font-urdu">ابھی کوئی حالیہ کھاتہ اندراج موجود نہیں۔ نیا اندراج شامل کریں!</td></tr>`;
-      return;
-    }
-
-    tbody.innerHTML = transactions.map(tx => {
-      const isDebit = tx.type === 'debit';
-      const amt = Number(tx.amount || 0);
-      const prodName = tx.productName || tx.description || 'زرعی مال';
-      const qtyRate = tx.quantity ? (tx.quantity + (tx.unitPrice ? ` @ Rs. ${Number(tx.unitPrice).toLocaleString()}` : '')) : '';
-      const farmerLabel = tx.farmerName ? `${escapeHtml(tx.farmerName)} <span class="font-mono text-[10px] text-slate-500">(${tx.farmerId})</span>` : tx.farmerId;
-      const safha = tx.pageNo || tx.safha || '-';
-      const rawBal = tx.balanceAfter !== undefined ? Number(tx.balanceAfter) : 0;
-      const balStatus = rawBal > 0 ? 'نام' : (rawBal < 0 ? 'جمع' : 'صاف');
-      const balStatusClass = rawBal > 0 ? 'text-rose-700' : (rawBal < 0 ? 'text-emerald-700' : 'text-blue-700');
-
-      return `
-        <tr>
-          <td class="col-date">${escapeHtml(tx.date || '-')}</td>
-          <td class="p-2 whitespace-nowrap text-right">
-            <button type="button" onclick="openLedgerModal('${tx.farmerId}')" class="font-extrabold text-brand-900 hover:text-agroorange-700 underline decoration-dotted cursor-pointer text-right block">${farmerLabel}</button>
-            ${tx.farmerMobile ? `<div class="text-[10px] text-slate-500 font-mono" dir="ltr">${tx.farmerMobile}</div>` : ''}
-          </td>
-          <td class="col-tafseel">
-            <div class="font-black text-slate-900 text-xs sm:text-sm">${escapeHtml(prodName)}</div>
-            ${qtyRate ? `<div class="text-[11px] font-bold text-brand-800 mt-0.5 font-mono">${escapeHtml(qtyRate)}</div>` : ''}
-            ${tx.description && tx.description !== prodName ? `<div class="text-[10px] text-slate-600 mt-0.5">${escapeHtml(tx.description)}</div>` : ''}
-            ${tx.proofImage ? `
-              <button type="button" onclick="viewTransactionProof('${tx.id}')" class="mt-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-900 border border-indigo-300 px-2 py-0.5 rounded-lg text-[10px] font-bold inline-flex items-center gap-1 transition cursor-pointer">
-                <i class="fa-solid fa-file-invoice text-indigo-600"></i> رسید
-              </button>
-            ` : ''}
-          </td>
-          <td class="col-safha">${escapeHtml(safha)}</td>
-          <td class="col-naam">${isDebit ? amt.toLocaleString() : ''}</td>
-          <td class="col-jama">${!isDebit ? amt.toLocaleString() : ''}</td>
-          <td class="col-jama-naam ${balStatusClass}">${balStatus}</td>
-          <td class="col-baqaya">${Math.abs(rawBal).toLocaleString()}</td>
-          <td class="p-2 text-center whitespace-nowrap">
-            <div class="inline-flex items-center gap-1 justify-center">
-              <button type="button" onclick="openEditTransactionModal('${tx.id}', '${tx.farmerId}')" title="اس اندراج میں غلطی درست / ایڈٹ کریں (Edit Transaction)" class="bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-400 font-black px-2.5 py-1 rounded-lg text-[11px] flex items-center gap-1 shadow-2xs transition cursor-pointer">
-                <i class="fa-solid fa-pen-to-square text-amber-700"></i>
-                <span>ایڈٹ</span>
-              </button>
-              <button type="button" onclick="deleteTransaction('${tx.id}', '${tx.farmerId}')" title="اندراج ختم کریں (Delete)" class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-300 font-bold px-2 py-1 rounded-lg text-[11px] flex items-center gap-1 transition cursor-pointer">
-                <i class="fa-solid fa-trash-can text-rose-500"></i>
-              </button>
-            </div>
-          </td>
-        </tr>
-      `;
-    }).join('');
-
+    renderFilteredRecentTransactions();
   } catch (err) {
     console.error('loadRecentTransactions error:', err);
-    tbody.innerHTML = `<tr><td colspan="9" class="p-4 text-center text-rose-500 font-bold text-xs">حالیہ اندراجات لوڈ کرنے میں خرابی ہوئی۔</td></tr>`;
+    renderFilteredRecentTransactions();
   }
 }
 
@@ -3515,10 +3648,16 @@ function setupAdminForms() {
     try {
       const res = await adminFetch(url, { method, body: JSON.stringify(body) });
       if (res.ok) {
+        const saved = await res.json().catch(() => null);
         alert(id ? 'کسان کا ریکارڈ کامیابی سے اپڈیٹ (Edit) ہو گیا!' : 'نیا کسان کھاتہ کامیابی سے محفوظ ہو گیا!');
         closeModal('modal-farmer');
         resetFarmerMobileValidation();
-        loadAllFarmers();
+        if (!id && saved && saved.id) {
+          activeFarmerSearchQuery = saved.id;
+          const searchEl = document.getElementById('admin-farmer-search');
+          if (searchEl) searchEl.value = saved.id;
+        }
+        await loadAllFarmers();
         loadAdminStats();
         loadFarmerLogins();
       } else {
