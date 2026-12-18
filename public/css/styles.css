@@ -45,10 +45,17 @@ body.font-vazirmatn, [data-urdu-font="vazirmatn"] {
 .font-noto-nastaliq { font-family: 'Noto Nastaliq Urdu', serif !important; line-height: 2.1 !important; }
 .font-vazirmatn { font-family: 'Vazirmatn', sans-serif !important; line-height: 1.6 !important; }
 
+html {
+  background: linear-gradient(165deg, #dcfce7 0%, #bbf7d0 45%, #86efac 100%);
+  min-height: 100%;
+}
+
 body {
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  background-color: #fafcf8;
+  background-color: transparent !important;
   color: #1f2937;
+  position: relative;
+  min-height: 100vh;
   transition: all 0.2s ease-in-out;
 }
 
@@ -78,10 +85,11 @@ body {
   transform: scaleX(-1);
 }
 
-/* Light Yellow / Orange & Light Green Hero Gradient */
+/* Light Yellow / Orange & Light Green Hero Gradient (Translucent over animated crops) */
 .hero-agro-gradient {
-  background: linear-gradient(135deg, #eaf9ed 0%, #fefce8 55%, #ffedd5 100%);
-  border-bottom: 2px solid #fed7aa;
+  background: linear-gradient(135deg, rgba(220, 252, 231, 0.72) 0%, rgba(240, 253, 244, 0.58) 55%, rgba(254, 243, 199, 0.60) 100%);
+  backdrop-filter: blur(4px);
+  border-bottom: 2px solid #86efac;
 }
 
 /* Top bar light orange gradient */
@@ -560,4 +568,176 @@ header a img[alt*="لوگو"] {
 .khata-blank-row td {
   height: 30px;
   padding: 4px 8px !important;
+}
+
+/* ==========================================
+   SEQUENTIAL GREEN CROPS WALLPAPER ANIMATION
+   (ویب سائٹ، ایڈمن اور کسان پورٹل کا متحرک سبز فصلوں کا پس منظر)
+   ========================================== */
+#hzm-crops-wallpaper {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+  background: linear-gradient(170deg, #dcfce7 0%, #bbf7d0 38%, #86efac 74%, #22c55e 100%);
+}
+
+.hzm-crops-sunbeam {
+  position: absolute;
+  inset: -20%;
+  background: radial-gradient(circle at 25% 15%, rgba(254, 249, 195, 0.55) 0%, rgba(187, 247, 208, 0.2) 38%, transparent 70%);
+  animation: hzmSunDrift 14s ease-in-out infinite alternate;
+}
+
+@keyframes hzmSunDrift {
+  0% { transform: translate3d(-4%, -2%, 0) scale(1); }
+  100% { transform: translate3d(6%, 3%, 0) scale(1.08); }
+}
+
+.hzm-crop-scene {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transform: scale(1.03) translateY(8px);
+  transition: opacity 1.5s ease-in-out, transform 1.8s ease-out;
+  will-change: opacity, transform;
+}
+
+.hzm-crop-scene.is-active {
+  opacity: 1;
+  transform: scale(1) translateY(0);
+}
+
+.hzm-scene-theme-wheat {
+  background: linear-gradient(180deg, rgba(220, 252, 231, 0.92) 0%, rgba(187, 247, 208, 0.72) 48%, rgba(74, 222, 128, 0.55) 100%);
+}
+.hzm-scene-theme-rice {
+  background: linear-gradient(180deg, rgba(209, 250, 229, 0.92) 0%, rgba(167, 243, 208, 0.72) 48%, rgba(16, 185, 129, 0.52) 100%);
+}
+.hzm-scene-theme-maize {
+  background: linear-gradient(180deg, rgba(236, 252, 203, 0.92) 0%, rgba(190, 242, 100, 0.62) 48%, rgba(34, 197, 94, 0.56) 100%);
+}
+.hzm-scene-theme-cotton {
+  background: linear-gradient(180deg, rgba(220, 252, 231, 0.92) 0%, rgba(134, 239, 172, 0.68) 48%, rgba(21, 128, 61, 0.55) 100%);
+}
+.hzm-scene-theme-sugarcane {
+  background: linear-gradient(180deg, rgba(254, 249, 195, 0.85) 0%, rgba(187, 247, 208, 0.72) 45%, rgba(22, 163, 74, 0.58) 100%);
+}
+
+.hzm-crop-top-canopy {
+  position: absolute;
+  top: -40px;
+  left: -5%;
+  right: -5%;
+  height: 180px;
+  background: radial-gradient(ellipse at top, rgba(34, 197, 94, 0.24) 0%, transparent 72%);
+}
+
+.hzm-crop-field-wrap {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 58vh;
+  min-height: 260px;
+  max-height: 460px;
+}
+
+.hzm-crop-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+@keyframes hzmCropSway {
+  0%, 100% { transform: rotate(-3.2deg); }
+  50% { transform: rotate(3.4deg); }
+}
+
+@keyframes hzmCropSwayGentle {
+  0%, 100% { transform: rotate(-2.4deg) scaleY(1); }
+  50% { transform: rotate(2.8deg) scaleY(1.02); }
+}
+
+@keyframes hzmCropWave {
+  0%, 100% { transform: rotate(-2.8deg) skewX(-1deg); }
+  50% { transform: rotate(3deg) skewX(1deg); }
+}
+
+@keyframes hzmCropBreath {
+  0%, 100% { transform: scale(1) rotate(-1.6deg); }
+  50% { transform: scale(1.03) rotate(1.8deg); }
+}
+
+@keyframes hzmCropSwayTall {
+  0%, 100% { transform: rotate(-3.8deg); }
+  50% { transform: rotate(3.8deg); }
+}
+
+@keyframes hzmWaterRipple {
+  0%, 100% { transform: translateX(-14px); opacity: 0.45; }
+  50% { transform: translateX(14px); opacity: 0.8; }
+}
+
+.hzm-sway-stalk { animation: hzmCropSway 4.2s ease-in-out infinite; }
+.hzm-sway-gentle { animation: hzmCropSwayGentle 4.8s ease-in-out infinite; }
+.hzm-sway-wave { animation: hzmCropWave 4.5s ease-in-out infinite; }
+.hzm-sway-breath { animation: hzmCropBreath 5.2s ease-in-out infinite; }
+.hzm-sway-tall { animation: hzmCropSwayTall 5s ease-in-out infinite; }
+.hzm-water-ripple { animation: hzmWaterRipple 4s ease-in-out infinite; }
+
+.hzm-crops-motes {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  z-index: 2;
+}
+
+@keyframes hzmMoteFloat {
+  0% {
+    transform: translate3d(0, 105vh, 0) rotate(0deg) scale(0.8);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.36;
+  }
+  80% {
+    opacity: 0.32;
+  }
+  100% {
+    transform: translate3d(42px, -12vh, 0) rotate(220deg) scale(1.1);
+    opacity: 0;
+  }
+}
+
+.hzm-crop-mote {
+  position: absolute;
+  top: 0;
+  color: #15803d;
+  opacity: 0;
+  animation: hzmMoteFloat linear infinite;
+}
+
+@media screen {
+  body.hzm-crops-active .bg-white:not(input):not(select):not(textarea):not(.khata-register-book) {
+    background-color: rgba(255, 255, 255, 0.84) !important;
+    backdrop-filter: blur(8px);
+  }
+  body.hzm-crops-active .bg-white\/95 {
+    background-color: rgba(255, 255, 255, 0.84) !important;
+    backdrop-filter: blur(8px);
+  }
+  body.hzm-crops-active [id^="modal-"] .bg-white {
+    background-color: rgba(255, 255, 255, 0.96) !important;
+  }
+}
+
+@media print {
+  #hzm-crops-wallpaper {
+    display: none !important;
+  }
+  html, body {
+    background: white !important;
+  }
 }

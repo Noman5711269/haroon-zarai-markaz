@@ -16,7 +16,7 @@
     if ('caches' in window) {
       caches.keys().then((names) => {
         names.forEach((name) => {
-          if (name !== 'hzm-pwa-v1.9.8') {
+          if (name !== 'hzm-pwa-v1.9.9') {
             console.log('🧹 [PWA Client] Deleting stale cache:', name);
             caches.delete(name);
           }
