@@ -346,10 +346,8 @@ async function loadAdminStats() {
   }
 }
 
-// 4. Farmers & Khata Management (Strictly Search-Only in Overview & Khata Portal)
-let recentFarmersOverviewCache = [];
+// 4. Farmers & Khata Management (Strictly Search-Only in Khata Portal)
 let activeFarmerSearchQuery = '';
-let activeOverviewSearchQuery = '';
 let searchedFarmersResult = [];
 
 function matchesFarmerSearch(f, query) {
@@ -370,30 +368,6 @@ function matchesFarmerSearch(f, query) {
     (f.cnic && String(f.cnic).toLowerCase().includes(q)) ||
     (qDigits.length >= 4 && ((fMobileDigits && fMobileDigits.includes(qDigits)) || (fCnicDigits && fCnicDigits.includes(qDigits))))
   );
-}
-
-function applyOverviewKhataSearchUI() {
-  const q = (activeOverviewSearchQuery || '').trim();
-  const clearBtn = document.getElementById('overview-farmer-search-clear');
-  const hiddenMsg = document.getElementById('overview-farmers-hidden-msg');
-  const tableWrap = document.getElementById('overview-farmers-table-wrap');
-
-  if (clearBtn) {
-    if (q) clearBtn.classList.remove('hidden');
-    else clearBtn.classList.add('hidden');
-  }
-
-  if (!q) {
-    if (tableWrap) tableWrap.classList.add('hidden');
-    if (hiddenMsg) hiddenMsg.classList.remove('hidden');
-    renderOverviewRecentFarmers([], false);
-    return;
-  }
-
-  const matched = (allFarmersCache || []).filter(f => matchesFarmerSearch(f, q));
-  if (hiddenMsg) hiddenMsg.classList.add('hidden');
-  if (tableWrap) tableWrap.classList.remove('hidden');
-  renderOverviewRecentFarmers(matched, true);
 }
 
 function applyActiveKhataSearchUI() {
@@ -427,11 +401,9 @@ async function loadAllFarmers() {
     const res = await adminFetch('/api/farmers');
     if (res.ok) {
       allFarmersCache = await res.json();
-      recentFarmersOverviewCache = allFarmersCache.slice(0, 10);
 
-      // Update Khata Portal & Overview UI strictly based on active search (never dumps full list)
+      // Update Khata Portal UI strictly based on active search (never dumps full list)
       applyActiveKhataSearchUI();
-      applyOverviewKhataSearchUI();
 
       const bF = document.getElementById('badge-total-farmers');
       if (bF) bF.innerText = allFarmersCache.length;
@@ -440,107 +412,6 @@ async function loadAllFarmers() {
   } catch (err) {
     console.error('Farmers load error:', err);
   }
-}
-
-function renderOverviewRecentFarmers(farmers, hasSearched = false) {
-  const tbody = document.getElementById('overview-recent-farmers');
-  if (!tbody) return;
-
-  if (!hasSearched) {
-    tbody.innerHTML = '';
-    return;
-  }
-
-  if (farmers.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="7" class="p-4 text-center text-rose-600 font-bold">اس تلاش کے مطابق کوئی کسان کھاتہ نہیں ملا۔ براہ کرم درست نام، موبائل نمبر یا آئی ڈی چیک کریں۔</td></tr>`;
-    return;
-  }
-
-  tbody.innerHTML = farmers.map(f => {
-    const isReg = Boolean(f.password || f.registered);
-    const passBadge = f.password 
-      ? `<span class="bg-amber-100 text-amber-900 border border-amber-300 font-mono font-bold px-2 py-0.5 rounded text-xs inline-flex items-center gap-1"><i class="fa-solid fa-key text-amber-600 text-[10px]"></i> <span>${escapeHtml(f.password)}</span></span>`
-      : `<span class="text-gray-400 text-xs italic">کوئی نہیں</span>`;
-
-    const deregisterBtn = isReg 
-      ? `<button onclick="confirmDeregisterFarmer('${f.id}', '${escapeJs(f.name)}')" title="کسان کی آن لائن رجسٹریشن ختم کریں" class="bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 text-xs px-2.5 py-1 rounded-lg font-bold transition flex items-center gap-1 cursor-pointer"><i class="fa-solid fa-user-slash text-[11px]"></i> <span>رجسٹریشن ڈیلیٹ</span></button>`
-      : '';
-
-    return `
-      <tr class="hover:bg-gray-50 transition">
-        <td class="p-3 font-mono font-bold text-brand-800">${f.id}</td>
-        <td class="p-3 font-bold text-gray-900">${escapeHtml(f.name)}</td>
-        <td class="p-3 font-mono text-gray-700 text-xs font-bold" dir="ltr">${f.mobile || f.cnic || '-'}</td>
-        <td class="p-3">${passBadge}</td>
-        <td class="p-3 text-gray-600 text-xs">${escapeHtml(f.village || '-')}</td>
-        <td class="p-3 font-mono font-black ${f.currentBalance > 0 ? 'text-rose-600' : (f.currentBalance < 0 ? 'text-emerald-600' : 'text-gray-700')}">
-          Rs. ${f.currentBalance.toLocaleString()}
-        </td>
-        <td class="p-3 text-center">
-          <div class="flex items-center justify-center gap-1.5 flex-wrap">
-            <button onclick="quickOpenKhataTx('${f.id}', 'debit')" title="مال ادھار دیں" class="bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-300 text-xs font-bold px-2 py-1 rounded-lg transition cursor-pointer flex items-center gap-1">
-              <i class="fa-solid fa-cart-plus text-rose-600 text-[10px]"></i>
-              <span>+ مال</span>
-            </button>
-            <button onclick="quickOpenKhataTx('${f.id}', 'cash')" title="نقد پیسے جمع کریں" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-bold px-2 py-1 rounded-lg transition cursor-pointer flex items-center gap-1">
-              <i class="fa-solid fa-money-bill-wave text-emerald-600 text-[10px]"></i>
-              <span>+ پیسے</span>
-            </button>
-            <button onclick="quickOpenKhataTx('${f.id}', 'crop')" title="فروخت شدہ فصل سے پیسے جمع" class="bg-yellow-50 hover:bg-yellow-100 text-yellow-900 border border-yellow-300 text-xs font-bold px-2 py-1 rounded-lg transition cursor-pointer flex items-center gap-1">
-              <i class="fa-solid fa-wheat-awn text-yellow-700 text-[10px]"></i>
-              <span>+ فصل</span>
-            </button>
-            <button onclick="openLedgerModal('${f.id}')" title="مکمل کھاتہ دیکھیں" class="bg-amber-500 hover:bg-amber-600 text-brand-950 text-xs font-bold px-2 py-1 rounded-lg shadow-2xs transition cursor-pointer flex items-center gap-1">
-              <i class="fa-solid fa-receipt"></i>
-              <span>کھاتہ</span>
-            </button>
-            <button onclick="editFarmer('${f.id}')" title="معلومات ایڈٹ کریں" class="bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold text-xs p-1.5 rounded-lg border border-blue-200 transition cursor-pointer">
-              <i class="fa-solid fa-pen-to-square"></i>
-            </button>
-            ${deregisterBtn}
-            <button onclick="deleteFarmer('${f.id}', '${escapeJs(f.name)}')" title="مکمل کھاتہ ڈیلیٹ کریں" class="bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs p-1.5 rounded-lg border border-rose-200 transition cursor-pointer">
-              <i class="fa-solid fa-trash"></i>
-            </button>
-          </div>
-        </td>
-      </tr>
-    `;
-  }).join('');
-}
-
-// Search-Only Filter for Overview Khata Table
-async function triggerOverviewFarmerSearch() {
-  const input = document.getElementById('overview-farmer-search');
-  const q = (input ? input.value : '').trim();
-  if (!q) {
-    clearOverviewFarmerSearch();
-    showToast('کسان کا نام، موبائل نمبر، شناختی کارڈ یا آئی ڈی لکھ کر سرچ کریں', 'info');
-    if (input) input.focus();
-    return;
-  }
-  activeOverviewSearchQuery = q;
-  if (!allFarmersCache || allFarmersCache.length === 0) {
-    await loadAllFarmers();
-  } else {
-    applyOverviewKhataSearchUI();
-  }
-}
-
-function filterOverviewRecentFarmers(val) {
-  const q = (val || '').trim();
-  if (!q) {
-    clearOverviewFarmerSearch();
-    return;
-  }
-  activeOverviewSearchQuery = q;
-  applyOverviewKhataSearchUI();
-}
-
-function clearOverviewFarmerSearch() {
-  const input = document.getElementById('overview-farmer-search');
-  if (input) input.value = '';
-  activeOverviewSearchQuery = '';
-  applyOverviewKhataSearchUI();
 }
 
 function renderFarmersTable(farmers, hasSearched = false) {

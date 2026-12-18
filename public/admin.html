@@ -573,82 +573,6 @@
           </div>
         </div>
 
-        <!-- Search-Only Farmer Khata Preview on Overview (جب تک سرچ نہ کریں کوئی کھاتہ ظاہر نہیں ہوگا) -->
-        <div class="bg-white rounded-3xl p-6 shadow-sm border border-agroorange-100">
-          <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-4">
-            <h3 class="text-base font-extrabold text-gray-900 flex items-center gap-2 flex-wrap">
-              <i class="fa-solid fa-magnifying-glass text-emerald-600"></i>
-              <span>کسان کھاتہ تلاش کریں (Khata Search)</span>
-              <span class="text-[11px] font-bold text-emerald-800 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
-                صرف سرچ پر کھاتہ ظاہر ہوگا
-              </span>
-            </h3>
-            <div class="flex items-center gap-2 w-full sm:w-auto">
-              <div class="relative flex-1 sm:w-72">
-                <input 
-                  type="text" 
-                  id="overview-farmer-search" 
-                  oninput="if(!this.value.trim()) clearOverviewFarmerSearch();" 
-                  onkeydown="if(event.key==='Enter'){event.preventDefault(); triggerOverviewFarmerSearch();}"
-                  placeholder="کسان کا نام، موبائل نمبر، شناختی کارڈ یا آئی ڈی لکھیں..." 
-                  class="w-full text-xs py-2 pr-8 pl-8 bg-gray-50 border border-gray-300 rounded-xl focus:bg-white focus:border-agroorange-500 focus:outline-none transition font-bold"
-                >
-                <i class="fa-solid fa-user-tag absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 text-xs"></i>
-                <button 
-                  type="button" 
-                  id="overview-farmer-search-clear" 
-                  onclick="clearOverviewFarmerSearch()" 
-                  class="hidden absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 text-xs cursor-pointer" 
-                  title="سرچ صاف کریں"
-                >
-                  <i class="fa-solid fa-xmark"></i>
-                </button>
-              </div>
-              <button 
-                type="button" 
-                onclick="triggerOverviewFarmerSearch()" 
-                class="bg-gradient-to-r from-agroorange-500 to-amber-500 hover:from-agroorange-600 hover:to-amber-600 text-white font-black text-xs px-3.5 py-2 rounded-xl flex items-center gap-1.5 shadow-sm transition shrink-0 cursor-pointer"
-                title="تلاش کریں"
-              >
-                <i class="fa-solid fa-magnifying-glass"></i>
-                <span>تلاش کریں (Search)</span>
-              </button>
-              <button onclick="switchAdminTab('khata')" class="text-xs font-bold text-agroorange-600 hover:text-agroorange-700 whitespace-nowrap mr-1 cursor-pointer">
-                کھاتہ پورٹل کھولیں →
-              </button>
-            </div>
-          </div>
-
-          <div id="overview-farmers-hidden-msg" class="p-6 text-center bg-emerald-50/40 rounded-2xl border border-dashed border-emerald-200">
-            <div class="w-11 h-11 mx-auto mb-2 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-lg border border-emerald-200">
-              <i class="fa-solid fa-eye-slash"></i>
-            </div>
-            <p class="font-black text-emerald-950 text-sm font-urdu">تمام کسان کھاتے مخفی رکھے گئے ہیں</p>
-            <p class="text-xs text-gray-600 font-bold mt-1">
-              جب تک آپ سرچ نہیں کرتے کوئی کھاتہ ظاہر نہیں ہوگا۔ کسی کسان کا کھاتہ دیکھنے کے لیے اوپر سرچ باکس میں نام، موبائل نمبر، شناختی کارڈ یا آئی ڈی لکھ کر <b>تلاش کریں (Search)</b> بٹن دبائیں۔
-            </p>
-          </div>
-
-          <div id="overview-farmers-table-wrap" class="overflow-x-auto hidden">
-            <table class="w-full text-right text-xs md:text-sm">
-              <thead>
-                <tr class="bg-agroyellow-50/70 text-gray-700 border-b border-agroyellow-200">
-                  <th class="p-3">کسان آئی ڈی</th>
-                  <th class="p-3">کسان کا نام</th>
-                  <th class="p-3">موبائل نمبر</th>
-                  <th class="p-3 text-amber-900 bg-amber-50/80"><i class="fa-solid fa-key text-amber-600 text-[10px]"></i> پاس ورڈ</th>
-                  <th class="p-3">گاؤں / چک</th>
-                  <th class="p-3">بقایا رقم</th>
-                  <th class="p-3 text-center">کارروائی</th>
-                </tr>
-              </thead>
-              <tbody id="overview-recent-farmers" class="divide-y divide-gray-100">
-                <!-- Filled strictly on search by JS -->
-              </tbody>
-            </table>
-          </div>
-        </div>
-
         <!-- LIVE FARMER LOGINS & ONLINE SESSIONS (آن لائن کسان لاگ ان سرگرمی) -->
         <div class="bg-white rounded-3xl p-6 shadow-sm border-2 border-emerald-200">
           <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-4">
@@ -3502,8 +3426,8 @@
     </div>
   </div>
 
-  <script src="/js/admin.js?v=14"></script>
+  <script src="/js/admin.js?v=15"></script>
   <!-- PWA Service Worker & Install Prompt Manager -->
-  <script src="/js/pwa.js?v=14" defer></script>
+  <script src="/js/pwa.js?v=15" defer></script>
 </body>
 </html>
