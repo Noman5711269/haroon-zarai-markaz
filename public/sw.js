@@ -1,5 +1,5 @@
-// Haroon Zarai Markaz PWA Service Worker (v1.9.9)
-const CACHE_NAME = 'hzm-pwa-v1.9.9';
+// Haroon Zarai Markaz PWA Service Worker (v2.0.0)
+const CACHE_NAME = 'hzm-pwa-v2.0.0';
 
 // Core static assets to pre-cache for instant loading & basic offline capability
 const CORE_ASSETS = [
@@ -22,6 +22,10 @@ const CORE_ASSETS = [
   '/images/hzm-logo.jpg',
   '/images/hzm-banner.jpg',
   '/images/hzm-app-icon.jpg',
+  '/images/crop-bg-main.avif',
+  '/images/crop-wheat.jpg',
+  '/images/crop-rice.jpg',
+  '/images/crop-maize.jpg',
   '/icons/icon-192.png',
   '/icons/icon-192-maskable.png',
   '/icons/icon-512.png',
