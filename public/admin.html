@@ -682,36 +682,7 @@
               <i class="fa-solid fa-rotate-left"></i> <span>صاف کریں</span>
             </button>
           </div>
-        </div>
-
-        <!-- SEARCHED FARMER KHATA TABLE (صرف تلاش کردہ کسان کا کھاتہ) -->
-        <div id="admin-searched-farmers-card" class="bg-white rounded-3xl shadow-sm border-2 border-emerald-200 overflow-hidden">
-          <div class="p-4 bg-emerald-50/70 border-b border-emerald-200 flex justify-between items-center">
-            <h4 class="font-extrabold text-emerald-950 text-sm flex items-center gap-2">
-              <i class="fa-solid fa-book-open text-emerald-700"></i>
-              <span>تلاش کردہ کسان کا کھاتہ (Searched Khata Result)</span>
-            </h4>
-            <span class="text-xs font-bold text-emerald-800">ظاہر شدہ کھاتے: <strong id="admin-farmer-count" class="font-mono text-emerald-950">0</strong></span>
-          </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-right text-xs md:text-sm">
-              <thead>
-                <tr class="bg-emerald-50 text-gray-800 font-extrabold border-b border-emerald-200">
-                  <th class="p-3.5 whitespace-nowrap">آئی ڈی</th>
-                  <th class="p-3.5 whitespace-nowrap">کسان کا نام و ولدیت</th>
-                  <th class="p-3.5 whitespace-nowrap">موبائل نمبر</th>
-                  <th class="p-3.5 whitespace-nowrap text-amber-900 bg-amber-50/80"><i class="fa-solid fa-key text-amber-600"></i> پاس ورڈ (Password)</th>
-                  <th class="p-3.5 whitespace-nowrap">آن لائن رجسٹریشن</th>
-                  <th class="p-3.5 whitespace-nowrap">گاؤں / علاقہ</th>
-                  <th class="p-3.5 whitespace-nowrap">بقایا بیلنس</th>
-                  <th class="p-3.5 whitespace-nowrap text-center">کارروائی (تبدیلی و انتظام)</th>
-                </tr>
-              </thead>
-              <tbody id="admin-farmers-table-body" class="divide-y divide-gray-100 font-medium">
-                <!-- Populated ONLY after search -->
-              </tbody>
-            </table>
-          </div>
+          <div id="searched-farmer-quick-chips" class="hidden pt-2 border-t border-emerald-100 flex flex-wrap gap-2"></div>
         </div>
 
         <!-- QUICK KHATA TRANSACTION CARD (کھاتے میں ادھار مال، پیسے جمع اور فصل جمع کا فوری باکس) -->
@@ -3405,9 +3376,9 @@
     </div>
   </div>
 
-  <script src="/js/admin.js?v=16"></script>
+  <script src="/js/admin.js?v=17"></script>
   <script src="/js/crops-bg.js?v=2" defer></script>
   <!-- PWA Service Worker & Install Prompt Manager -->
-  <script src="/js/pwa.js?v=18" defer></script>
+  <script src="/js/pwa.js?v=19" defer></script>
 </body>
 </html>
