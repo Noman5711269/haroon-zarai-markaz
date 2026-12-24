@@ -763,49 +763,37 @@
               </div>
             </div>
 
-            <!-- 2. Three Big Action Modes (Tabs) -->
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <!-- 2. Two Action Modes (Debit & Credit Only: Active = Green Highlight, Inactive = Slight Blur) -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               
               <!-- MODE 1: DEBIT / ADD PRODUCTS (ادھار مال دیا) -->
-              <label class="cursor-pointer">
-                <input type="radio" name="quickTxModeRadio" value="debit" checked onchange="switchQuickTxMode('debit')" class="sr-only peer">
-                <div class="p-3 rounded-2xl border-2 border-emerald-200 peer-checked:border-rose-500 peer-checked:bg-rose-50 peer-checked:text-rose-950 text-gray-700 font-black transition text-center shadow-xs">
+              <label class="cursor-pointer block">
+                <input type="radio" name="quickTxModeRadio" value="debit" checked onchange="switchQuickTxMode('debit')" class="sr-only">
+                <div id="quick-mode-card-debit" class="p-3.5 rounded-2xl border-2 border-emerald-700 bg-gradient-to-br from-emerald-600 to-green-700 text-white font-black transition-all duration-200 text-center shadow-lg ring-4 ring-emerald-300/60 scale-[1.01]">
                   <div class="flex items-center justify-center gap-2 mb-0.5">
-                    <i class="fa-solid fa-cart-plus text-rose-600 text-base"></i>
-                    <span class="text-xs sm:text-sm">۱. مال / دوا / بیج ادھار دیا</span>
+                    <i class="fa-solid fa-cart-plus text-base"></i>
+                    <span class="text-xs sm:text-sm">۱. مال / دوا / بیج ادھار دیا (Debit)</span>
                   </div>
-                  <span class="text-[11px] text-gray-500 block font-normal">کھاد، زرعی دوا یا بیج دیا (Debit - بنام)</span>
+                  <span class="text-[11px] opacity-90 block font-normal">کھاد، زرعی دوا یا بیج دیا (بنام)</span>
                 </div>
               </label>
 
-              <!-- MODE 2: CASH CREDIT (نقد پیسے جمع) -->
-              <label class="cursor-pointer">
-                <input type="radio" name="quickTxModeRadio" value="cash" onchange="switchQuickTxMode('cash')" class="sr-only peer">
-                <div class="p-3 rounded-2xl border-2 border-emerald-200 peer-checked:border-emerald-600 peer-checked:bg-emerald-50 peer-checked:text-emerald-950 text-gray-700 font-black transition text-center shadow-xs">
+              <!-- MODE 2: CASH CREDIT (نقد رقم وصولی) -->
+              <label class="cursor-pointer block">
+                <input type="radio" name="quickTxModeRadio" value="cash" onchange="switchQuickTxMode('cash')" class="sr-only">
+                <div id="quick-mode-card-cash" class="p-3.5 rounded-2xl border-2 border-gray-200 bg-gray-100/80 text-gray-500 font-black transition-all duration-200 text-center opacity-55 blur-[1px] scale-[0.98] hover:opacity-90 hover:blur-none">
                   <div class="flex items-center justify-center gap-2 mb-0.5">
-                    <i class="fa-solid fa-money-bill-wave text-emerald-600 text-base"></i>
-                    <span class="text-xs sm:text-sm">۲. نقد رقم وصولی (پیسے جمع)</span>
+                    <i class="fa-solid fa-money-bill-wave text-base"></i>
+                    <span class="text-xs sm:text-sm">۲. نقد رقم وصولی (Credit)</span>
                   </div>
-                  <span class="text-[11px] text-gray-500 block font-normal">بقایا میں سے کیش ادائیگی کی (Credit - جمع)</span>
-                </div>
-              </label>
-
-              <!-- MODE 3: CROP SALE CREDIT (فروخت شدہ فصل سے پیسے جمع) -->
-              <label class="cursor-pointer">
-                <input type="radio" name="quickTxModeRadio" value="crop" onchange="switchQuickTxMode('crop')" class="sr-only peer">
-                <div class="p-3 rounded-2xl border-2 border-emerald-200 peer-checked:border-yellow-600 peer-checked:bg-yellow-50 peer-checked:text-yellow-950 text-gray-700 font-black transition text-center shadow-xs">
-                  <div class="flex items-center justify-center gap-2 mb-0.5">
-                    <i class="fa-solid fa-wheat-awn text-yellow-600 text-base"></i>
-                    <span class="text-xs sm:text-sm">۳. فروخت شدہ فصل سے پیسے جمع</span>
-                  </div>
-                  <span class="text-[11px] text-gray-500 block font-normal">گندم، چاول، تل یا سرسوں کے پیسے (Credit)</span>
+                  <span class="text-[11px] opacity-85 block font-normal">بقایا میں سے کیش ادائیگی کی (جمع)</span>
                 </div>
               </label>
 
             </div>
 
             <!-- MODE 1 PANEL: ADD PRODUCT (مال ادھار دیا) -->
-            <div id="quick-panel-debit" class="space-y-3 p-4 bg-rose-50/50 rounded-2xl border border-rose-200">
+            <div id="quick-panel-debit" class="space-y-3 p-4 bg-emerald-50/75 rounded-2xl border-2 border-emerald-400 shadow-xs">
               <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
                 <div class="sm:col-span-5">
                   <label class="block font-bold text-gray-700 mb-1">دکان کی پراڈکٹ منتخب کریں (یا نیچے خود لکھیں):</label>
@@ -851,7 +839,7 @@
             </div>
 
             <!-- MODE 2 PANEL: CASH CREDIT (نقد کیش وصولی) -->
-            <div id="quick-panel-cash" class="hidden space-y-3 p-4 bg-emerald-50/50 rounded-2xl border border-emerald-200">
+            <div id="quick-panel-cash" class="hidden space-y-3 p-4 bg-emerald-50/75 rounded-2xl border-2 border-emerald-400 shadow-xs">
               <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
                 <div class="sm:col-span-4">
                   <label class="block font-bold text-emerald-900 mb-1">وصول شدہ نقد رقم (روپے): *</label>
@@ -871,54 +859,6 @@
                   <label class="block font-bold text-gray-700 mb-1">تفصیل یا رسید نمبر:</label>
                   <input type="text" id="quick-cash-detail" placeholder="دکان پر بقایا کھاتے کی ادائیگی کی" class="w-full p-2.5 bg-white border border-emerald-200 rounded-xl font-semibold focus:outline-none">
                 </div>
-              </div>
-            </div>
-
-            <!-- MODE 3 PANEL: CROP SALE CREDIT (فروخت شدہ فصل سے پیسے جمع) -->
-            <div id="quick-panel-crop" class="hidden space-y-3 p-4 bg-yellow-50/70 rounded-2xl border border-yellow-300">
-              <div class="p-2.5 bg-yellow-100/80 rounded-xl text-yellow-950 text-xs font-bold flex items-center gap-2">
-                <i class="fa-solid fa-circle-info text-yellow-700 text-sm shrink-0"></i>
-                <span>کسان سے خریدی گئی فصل (گندم، چاول، تل، سرسوں) کا وزن اور ریٹ لکھیں۔ کل رقم خودکار شمار ہو کر کسان کے کھاتے میں بطور جمع (Credit) کٹ جائے گی!</span>
-              </div>
-
-              <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
-                <div class="sm:col-span-4">
-                  <label class="block font-bold text-gray-800 mb-1">فصل / جنس کا نام: *</label>
-                  <select id="quick-crop-select" onchange="onQuickCropChange(this.value)" class="w-full p-2.5 bg-white border border-yellow-300 rounded-xl font-black text-brand-950 focus:outline-none">
-                    <option value="">-- فصل منتخب کریں --</option>
-                    <option value="گندم (نئی فصل)" data-rate="3950">گندم (نئی فصل) - ریٹ 3,950 فی من</option>
-                    <option value="دھان / چاول سپر باسمتی" data-rate="4200">دھان / چاول سپر باسمتی - ریٹ 4,200 فی من</option>
-                    <option value="دھان / چاول کائنات 1121" data-rate="3850">دھان / چاول کائنات 1121 - ریٹ 3,850 فی من</option>
-                    <option value="سفید تل (نیاب پرل)" data-rate="16500">سفید تل (نیاب پرل) - ریٹ 16,500 فی من</option>
-                    <option value="کالا تل (دیسی ہائبرڈ)" data-rate="14200">کالا تل (دیسی ہائبرڈ) - ریٹ 14,200 فی من</option>
-                    <option value="سرسوں و کینولہ" data-rate="8200">سرسوں و کینولہ - ریٹ 8,200 فی من</option>
-                    <option value="سورج مکھی (سن فلاور)" data-rate="6500">سورج مکھی - ریٹ 6,500 فی من</option>
-                    <option value="مکئی (دانہ)" data-rate="2450">مکئی دانہ - ریٹ 2,450 فی من</option>
-                    <option value="custom">دیگر کسٹم فصل (خود لکھیں)</option>
-                  </select>
-                  <input type="text" id="quick-crop-custom-name" placeholder="فصل کا نام خود لکھیں" class="hidden mt-1.5 w-full p-2 bg-white border border-yellow-300 rounded-xl font-bold text-xs">
-                </div>
-
-                <div class="sm:col-span-2">
-                  <label class="block font-bold text-gray-800 mb-1">وزن / تعداد (من): *</label>
-                  <input type="number" step="0.01" id="quick-crop-weight" oninput="calcQuickCropTotal()" placeholder="مثال: 15" class="w-full p-2.5 bg-white border border-yellow-300 rounded-xl font-mono font-bold text-base focus:outline-none">
-                </div>
-
-                <div class="sm:col-span-3">
-                  <label class="block font-bold text-gray-800 mb-1">خریداری ریٹ فی من (روپے): *</label>
-                  <input type="number" id="quick-crop-rate" oninput="calcQuickCropTotal()" placeholder="3950" class="w-full p-2.5 bg-white border border-yellow-300 rounded-xl font-mono font-bold text-base focus:outline-none">
-                </div>
-
-                <div class="sm:col-span-3 bg-white p-2.5 rounded-xl border-2 border-yellow-400">
-                  <span class="block text-[11px] font-bold text-yellow-900">کل رقم (فصل کے پیسے):</span>
-                  <span id="quick-crop-total-display" class="block font-mono font-black text-emerald-700 text-lg">Rs. 0</span>
-                  <input type="hidden" id="quick-crop-total-amount" value="0">
-                </div>
-              </div>
-
-              <div>
-                <label class="block text-xs font-bold text-gray-600 mb-1">تفصیل / کاٹ / رطوبت / باردانہ نوٹ:</label>
-                <input type="text" id="quick-crop-notes" placeholder="صاف ستھرا مال، نمی 11 فیصد، تول کانٹا سلپ منسلک" class="w-full p-2 bg-white border border-yellow-200 rounded-xl font-medium text-xs">
               </div>
             </div>
 
@@ -2265,27 +2205,20 @@
 
         <form id="form-add-transaction" class="space-y-3 text-xs">
           
-          <!-- Type selection buttons (3 Modes: Mal Udhar, Naqad Jamah, Fasal Jamah) -->
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 max-w-2xl">
-            <label class="cursor-pointer">
-              <input type="radio" name="txTypeRadio" id="radio-tx-debit" value="debit" checked onchange="toggleTxMode()" class="sr-only peer">
-              <div class="p-2.5 text-center rounded-xl border-2 border-agroyellow-300 peer-checked:border-rose-600 peer-checked:bg-rose-50 peer-checked:text-rose-900 font-bold transition">
-                <i class="fa-solid fa-cart-plus text-rose-600 ml-1"></i>
+          <!-- Type selection buttons (2 Modes Only: Selected = Green Highlight, Other = Slight Blur) -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-2xl">
+            <label class="cursor-pointer block">
+              <input type="radio" name="txTypeRadio" id="radio-tx-debit" value="debit" checked onchange="toggleTxMode()" class="sr-only">
+              <div id="modal-mode-card-debit" class="p-3 rounded-2xl border-2 border-emerald-700 bg-gradient-to-br from-emerald-600 to-green-700 text-white font-black transition-all duration-200 text-center shadow-lg ring-4 ring-emerald-300/60 scale-[1.01]">
+                <i class="fa-solid fa-cart-plus ml-1"></i>
                 ۱. مال / کھاد ادھار دیا (Debit)
               </div>
             </label>
-            <label class="cursor-pointer">
-              <input type="radio" name="txTypeRadio" id="radio-tx-credit" value="credit" onchange="toggleTxMode()" class="sr-only peer">
-              <div class="p-2.5 text-center rounded-xl border-2 border-agroyellow-300 peer-checked:border-emerald-600 peer-checked:bg-emerald-50 peer-checked:text-emerald-900 font-bold transition">
-                <i class="fa-solid fa-money-bill-wave text-emerald-600 ml-1"></i>
+            <label class="cursor-pointer block">
+              <input type="radio" name="txTypeRadio" id="radio-tx-credit" value="credit" onchange="toggleTxMode()" class="sr-only">
+              <div id="modal-mode-card-credit" class="p-3 rounded-2xl border-2 border-gray-200 bg-gray-100/80 text-gray-500 font-black transition-all duration-200 text-center opacity-55 blur-[1px] scale-[0.98] hover:opacity-90 hover:blur-none">
+                <i class="fa-solid fa-money-bill-wave ml-1"></i>
                 ۲. نقد رقم وصولی (Credit)
-              </div>
-            </label>
-            <label class="cursor-pointer">
-              <input type="radio" name="txTypeRadio" id="radio-tx-crop" value="crop" onchange="toggleTxMode()" class="sr-only peer">
-              <div class="p-2.5 text-center rounded-xl border-2 border-agroyellow-300 peer-checked:border-yellow-600 peer-checked:bg-yellow-50 peer-checked:text-yellow-950 font-bold transition">
-                <i class="fa-solid fa-wheat-awn text-yellow-600 ml-1"></i>
-                ۳. فروخت شدہ فصل جمع (Credit)
               </div>
             </label>
           </div>
@@ -2387,56 +2320,6 @@
               <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold px-6 py-2.5 rounded-xl shadow-md transition flex items-center gap-1.5 text-xs cursor-pointer">
                 <i class="fa-solid fa-check-circle"></i>
                 <span>نقد رقم کھاتے میں جمع کریں</span>
-              </button>
-            </div>
-          </div>
-
-          <!-- SECTION C: CROP PURCHASE CREDIT (کسان سے فصل خریدی / فروخت شدہ فصل جمع) -->
-          <div id="section-tx-crop" class="hidden space-y-2.5 pt-1 bg-yellow-50/70 p-3.5 rounded-2xl border border-yellow-300">
-            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
-              <div class="sm:col-span-4">
-                <label class="block text-[10px] text-yellow-950 font-bold mb-0.5">فصل / جنس کا نام: *</label>
-                <select id="tx-crop-select" onchange="onModalCropChange(this.value)" class="w-full p-2 bg-white border border-yellow-300 rounded-xl font-bold text-xs text-yellow-950">
-                  <option value="">-- فصل منتخب کریں --</option>
-                  <option value="گندم (نئی فصل)" data-rate="3950">گندم (نئی فصل) - ریٹ 3,950 فی من</option>
-                  <option value="دھان / چاول سپر باسمتی" data-rate="4200">دھان / چاول سپر باسمتی - ریٹ 4,200 فی من</option>
-                  <option value="دھان / چاول کائنات 1121" data-rate="3850">دھان / چاول کائنات 1121 - ریٹ 3,850 فی من</option>
-                  <option value="سفید تل (نیاب پرل)" data-rate="16500">سفید تل (نیاب پرل) - ریٹ 16,500 فی من</option>
-                  <option value="کالا تل (دیسی ہائبرڈ)" data-rate="14200">کالا تل (دیسی ہائبرڈ) - ریٹ 14,200 فی من</option>
-                  <option value="سرسوں و کینولہ" data-rate="8200">سرسوں و کینولہ - ریٹ 8,200 فی من</option>
-                  <option value="سورج مکھی (سن فلاور)" data-rate="6500">سورج مکھی - ریٹ 6,500 فی من</option>
-                  <option value="مکئی (دانہ)" data-rate="2450">مکئی دانہ - ریٹ 2,450 فی من</option>
-                  <option value="custom">دیگر کسٹم فصل (خود لکھیں)</option>
-                </select>
-                <input type="text" id="tx-crop-custom-name" placeholder="فصل کا نام لکھیں" class="hidden mt-1 w-full p-1.5 bg-white border border-yellow-300 rounded-xl font-bold text-xs">
-              </div>
-
-              <div class="sm:col-span-2">
-                <label class="block text-[10px] text-yellow-950 font-bold mb-0.5">وزن (من): *</label>
-                <input type="number" step="0.01" id="tx-crop-weight" oninput="calcModalCropTotal()" placeholder="مثال: 10" class="w-full p-2 bg-white border border-yellow-300 rounded-xl font-mono font-bold text-xs">
-              </div>
-
-              <div class="sm:col-span-3">
-                <label class="block text-[10px] text-yellow-950 font-bold mb-0.5">خریداری ریٹ فی من (روپے): *</label>
-                <input type="number" id="tx-crop-rate" oninput="calcModalCropTotal()" placeholder="3950" class="w-full p-2 bg-white border border-yellow-300 rounded-xl font-mono font-bold text-xs">
-              </div>
-
-              <div class="sm:col-span-3 bg-white p-2 rounded-xl border-2 border-yellow-400">
-                <span class="block text-[9px] font-bold text-yellow-900">کل رقم (فصل کریڈٹ):</span>
-                <span id="tx-crop-total-display" class="block font-mono font-black text-emerald-700 text-sm">Rs. 0</span>
-                <input type="hidden" id="tx-crop-amount" value="0">
-              </div>
-            </div>
-
-            <div>
-              <label class="block text-[10px] text-gray-500 font-bold mb-0.5">تفصیل / باردانہ یا کانٹا نوٹ:</label>
-              <input type="text" id="tx-crop-notes" placeholder="صاف گندم، کانٹا پرچی منسلک ہے" class="w-full p-1.5 bg-white border border-yellow-200 rounded-xl text-xs">
-            </div>
-
-            <div class="flex justify-end pt-1">
-              <button type="submit" class="bg-yellow-600 hover:bg-yellow-700 text-white font-extrabold px-6 py-2.5 rounded-xl shadow-md transition flex items-center gap-1.5 text-xs cursor-pointer">
-                <i class="fa-solid fa-wheat-awn"></i>
-                <span>فصل کے پیسے کھاتے میں جمع کریں</span>
               </button>
             </div>
           </div>
@@ -3376,9 +3259,9 @@
     </div>
   </div>
 
-  <script src="/js/admin.js?v=17"></script>
+  <script src="/js/admin.js?v=18"></script>
   <script src="/js/crops-bg.js?v=2" defer></script>
   <!-- PWA Service Worker & Install Prompt Manager -->
-  <script src="/js/pwa.js?v=19" defer></script>
+  <script src="/js/pwa.js?v=20" defer></script>
 </body>
 </html>

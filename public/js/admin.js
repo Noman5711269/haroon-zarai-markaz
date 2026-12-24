@@ -1137,25 +1137,31 @@ function onQuickTxFarmerChange(farmerId) {
   }
 }
 
+const MODE_CARD_ACTIVE_CLS = 'p-3.5 rounded-2xl border-2 border-emerald-700 bg-gradient-to-br from-emerald-600 to-green-700 text-white font-black transition-all duration-200 text-center shadow-lg ring-4 ring-emerald-300/60 scale-[1.01]';
+const MODE_CARD_INACTIVE_CLS = 'p-3.5 rounded-2xl border-2 border-gray-200 bg-gray-100/80 text-gray-500 font-black transition-all duration-200 text-center opacity-55 blur-[1px] scale-[0.98] hover:opacity-90 hover:blur-none';
+
+function applyModeCardPairHighlight(activeCard, inactiveCard) {
+  if (activeCard) activeCard.className = MODE_CARD_ACTIVE_CLS;
+  if (inactiveCard) inactiveCard.className = MODE_CARD_INACTIVE_CLS;
+}
+
 function switchQuickTxMode(mode) {
+  const isCash = mode === 'cash';
   const panelDebit = document.getElementById('quick-panel-debit');
   const panelCash = document.getElementById('quick-panel-cash');
-  const panelCrop = document.getElementById('quick-panel-crop');
+  const cardDebit = document.getElementById('quick-mode-card-debit');
+  const cardCash = document.getElementById('quick-mode-card-cash');
   const btnText = document.getElementById('quick-tx-submit-text');
 
-  if (panelDebit) panelDebit.classList.add('hidden');
-  if (panelCash) panelCash.classList.add('hidden');
-  if (panelCrop) panelCrop.classList.add('hidden');
+  if (panelDebit) panelDebit.classList.toggle('hidden', isCash);
+  if (panelCash) panelCash.classList.toggle('hidden', !isCash);
 
-  if (mode === 'debit') {
-    if (panelDebit) panelDebit.classList.remove('hidden');
-    if (btnText) btnText.innerText = 'کھاتے میں ادھار مال محفوظ کریں';
-  } else if (mode === 'cash') {
-    if (panelCash) panelCash.classList.remove('hidden');
+  if (isCash) {
+    applyModeCardPairHighlight(cardCash, cardDebit);
     if (btnText) btnText.innerText = 'نقد رقم کھاتے میں جمع کریں';
-  } else if (mode === 'crop') {
-    if (panelCrop) panelCrop.classList.remove('hidden');
-    if (btnText) btnText.innerText = 'فصل کے پیسے کھاتے میں جمع کریں';
+  } else {
+    applyModeCardPairHighlight(cardDebit, cardCash);
+    if (btnText) btnText.innerText = 'کھاتے میں ادھار مال محفوظ کریں';
   }
 }
 
@@ -1199,44 +1205,12 @@ function calcQuickDebitTotal() {
   if (totalInp) totalInp.value = total > 0 ? total : 0;
 }
 
-function onQuickCropChange(cropVal) {
-  const customInp = document.getElementById('quick-crop-custom-name');
-  if (cropVal === 'custom') {
-    if (customInp) {
-      customInp.classList.remove('hidden');
-      customInp.focus();
-    }
-  } else {
-    if (customInp) customInp.classList.add('hidden');
-  }
-
-  const select = document.getElementById('quick-crop-select');
-  const selectedOpt = select.options[select.selectedIndex];
-  const rate = selectedOpt ? selectedOpt.dataset.rate : null;
-
-  if (rate) {
-    document.getElementById('quick-crop-rate').value = rate;
-  }
-  calcQuickCropTotal();
-}
-
-function calcQuickCropTotal() {
-  const weight = Number(document.getElementById('quick-crop-weight')?.value) || 0;
-  const rate = Number(document.getElementById('quick-crop-rate')?.value) || 0;
-  const total = Math.round(weight * rate);
-  
-  const displayEl = document.getElementById('quick-crop-total-display');
-  if (displayEl) displayEl.innerText = `Rs. ${total.toLocaleString()}`;
-
-  const amountInp = document.getElementById('quick-crop-total-amount');
-  if (amountInp) amountInp.value = total;
-}
-
 function quickOpenKhataTx(farmerId, mode = 'debit') {
   if (currentAdminTab !== 'khata') {
     switchAdminTab('khata');
   }
 
+  const normalizedMode = mode === 'cash' ? 'cash' : 'debit';
   const targetFarmer = (allFarmersCache || []).find(x => x.id === farmerId);
   const farmerSelect = document.getElementById('quick-tx-farmer');
   if (farmerSelect) {
@@ -1254,9 +1228,9 @@ function quickOpenKhataTx(farmerId, mode = 'debit') {
 
   const radios = document.getElementsByName('quickTxModeRadio');
   radios.forEach(r => {
-    if (r.value === mode) r.checked = true;
+    r.checked = (r.value === normalizedMode);
   });
-  switchQuickTxMode(mode);
+  switchQuickTxMode(normalizedMode);
 
   const card = document.getElementById('card-quick-khata-tx');
   if (card) {
@@ -1265,15 +1239,12 @@ function quickOpenKhataTx(farmerId, mode = 'debit') {
     setTimeout(() => card.classList.remove('ring-4', 'ring-emerald-400'), 2500);
   }
 
-  if (mode === 'debit') {
-    const pDd = document.getElementById('quick-prod-dropdown');
-    if (pDd) pDd.focus();
-  } else if (mode === 'cash') {
+  if (normalizedMode === 'cash') {
     const cashInp = document.getElementById('quick-cash-amount');
     if (cashInp) cashInp.focus();
-  } else if (mode === 'crop') {
-    const cropSel = document.getElementById('quick-crop-select');
-    if (cropSel) cropSel.focus();
+  } else {
+    const pDd = document.getElementById('quick-prod-dropdown');
+    if (pDd) pDd.focus();
   }
 }
 
@@ -1369,7 +1340,7 @@ if (quickTxForm) {
     }
 
     const mode = document.querySelector('input[name="quickTxModeRadio"]:checked')?.value || 'debit';
-    const type = (mode === 'cash' || mode === 'crop') ? 'credit' : 'debit';
+    const type = (mode === 'cash') ? 'credit' : 'debit';
 
     let productName = "";
     let quantity = "";
@@ -1392,7 +1363,7 @@ if (quickTxForm) {
         document.getElementById('quick-prod-name').focus();
         return;
       }
-    } else if (mode === 'cash') {
+    } else {
       amount = Number(document.getElementById('quick-cash-amount')?.value) || 0;
       const payMode = document.getElementById('quick-cash-mode')?.value;
       const detail = document.getElementById('quick-cash-detail')?.value.trim();
@@ -1401,32 +1372,6 @@ if (quickTxForm) {
       unitPrice = amount;
       category = "نقد وصولی";
       description = detail ? `${payMode}: ${detail}` : payMode;
-    } else if (mode === 'crop') {
-      const cropSel = document.getElementById('quick-crop-select');
-      const cropName = cropSel.value === 'custom' 
-        ? (document.getElementById('quick-crop-custom-name').value.trim() || 'فصل') 
-        : cropSel.value;
-      const weight = Number(document.getElementById('quick-crop-weight')?.value) || 0;
-      const rate = Number(document.getElementById('quick-crop-rate')?.value) || 0;
-      amount = Number(document.getElementById('quick-crop-total-amount')?.value) || Math.round(weight * rate);
-      const cropNotes = (document.getElementById('quick-crop-notes')?.value || '').trim();
-
-      if (!cropSel.value) {
-        alert('براہ کرم فروخت شدہ فصل کا نام منتخب کریں۔');
-        cropSel.focus();
-        return;
-      }
-      if (weight <= 0) {
-        alert('براہ کرم فصل کا وزن (من) درج کریں۔');
-        document.getElementById('quick-crop-weight').focus();
-        return;
-      }
-
-      productName = `فروخت شدہ ${cropName}`;
-      quantity = `${weight} من`;
-      unitPrice = rate;
-      category = "فروخت شدہ فصل جمع";
-      description = `فروخت شدہ ${cropName} (${weight} من @ Rs. ${rate.toLocaleString()} فی من)${cropNotes ? ' - ' + cropNotes : ''}`;
     }
 
     if (!amount || amount <= 0) {
@@ -1484,9 +1429,7 @@ if (quickTxForm) {
 
         const successMsg = type === 'debit' 
           ? `مال / کھاد (Rs. ${amount.toLocaleString()}) کسان کے کھاتے میں کامیابی سے ادھار (Debit) درج ہو گیا۔`
-          : (mode === 'crop' 
-              ? `فصل فروخت کی رقم (Rs. ${amount.toLocaleString()}) کسان کے کھاتے میں کامیابی سے جمع (Credit) ہو گئی۔`
-              : `نقد رقم (Rs. ${amount.toLocaleString()}) کسان کے کھاتے میں جمع (Credit) ہو گئی۔`);
+          : `نقد رقم (Rs. ${amount.toLocaleString()}) کسان کے کھاتے میں جمع (Credit) ہو گئی۔`;
         
         alert(`کامیابی! 🎉\n\n${successMsg}\n\n💡 اگر کوئی غلطی سے زیادہ یا کم پیسے یا ڈیٹا درج ہو گیا ہو تو نیچے "حالیہ کھاتہ اندراجات" میں ✏️ ایڈٹ کے بٹن سے فوری درست کر سکتے ہیں۔`);
       } else {
@@ -1528,70 +1471,29 @@ function populateTxProductDropdown() {
 }
 
 function toggleTxMode() {
-  const isDebit = document.getElementById('radio-tx-debit')?.checked;
-  const isCredit = document.getElementById('radio-tx-credit')?.checked;
-  const isCrop = document.getElementById('radio-tx-crop')?.checked;
+  const isCredit = Boolean(document.getElementById('radio-tx-credit')?.checked);
 
   const secDebit = document.getElementById('section-tx-debit');
   const secCredit = document.getElementById('section-tx-credit');
-  const secCrop = document.getElementById('section-tx-crop');
+  const cardDebit = document.getElementById('modal-mode-card-debit');
+  const cardCredit = document.getElementById('modal-mode-card-credit');
 
-  if (secDebit) secDebit.classList.add('hidden');
-  if (secCredit) secCredit.classList.add('hidden');
-  if (secCrop) secCrop.classList.add('hidden');
+  if (secDebit) secDebit.classList.toggle('hidden', isCredit);
+  if (secCredit) secCredit.classList.toggle('hidden', !isCredit);
 
-  if (isDebit) {
-    if (secDebit) secDebit.classList.remove('hidden');
-    document.getElementById('tx-product-name')?.setAttribute('required', 'true');
-    document.getElementById('tx-quantity')?.setAttribute('required', 'true');
-    document.getElementById('tx-amount')?.setAttribute('required', 'true');
-    document.getElementById('tx-credit-amount')?.removeAttribute('required');
-  } else if (isCredit) {
-    if (secCredit) secCredit.classList.remove('hidden');
+  if (isCredit) {
+    applyModeCardPairHighlight(cardCredit, cardDebit);
     document.getElementById('tx-product-name')?.removeAttribute('required');
     document.getElementById('tx-quantity')?.removeAttribute('required');
     document.getElementById('tx-amount')?.removeAttribute('required');
     document.getElementById('tx-credit-amount')?.setAttribute('required', 'true');
-  } else if (isCrop) {
-    if (secCrop) secCrop.classList.remove('hidden');
-    document.getElementById('tx-product-name')?.removeAttribute('required');
-    document.getElementById('tx-quantity')?.removeAttribute('required');
-    document.getElementById('tx-amount')?.removeAttribute('required');
+  } else {
+    applyModeCardPairHighlight(cardDebit, cardCredit);
+    document.getElementById('tx-product-name')?.setAttribute('required', 'true');
+    document.getElementById('tx-quantity')?.setAttribute('required', 'true');
+    document.getElementById('tx-amount')?.setAttribute('required', 'true');
     document.getElementById('tx-credit-amount')?.removeAttribute('required');
   }
-}
-
-function onModalCropChange(cropVal) {
-  const customInp = document.getElementById('tx-crop-custom-name');
-  if (cropVal === 'custom') {
-    if (customInp) {
-      customInp.classList.remove('hidden');
-      customInp.focus();
-    }
-  } else {
-    if (customInp) customInp.classList.add('hidden');
-  }
-
-  const select = document.getElementById('tx-crop-select');
-  const selectedOpt = select.options[select.selectedIndex];
-  const rate = selectedOpt ? selectedOpt.dataset.rate : null;
-
-  if (rate) {
-    document.getElementById('tx-crop-rate').value = rate;
-  }
-  calcModalCropTotal();
-}
-
-function calcModalCropTotal() {
-  const weight = Number(document.getElementById('tx-crop-weight')?.value) || 0;
-  const rate = Number(document.getElementById('tx-crop-rate')?.value) || 0;
-  const total = Math.round(weight * rate);
-  
-  const displayEl = document.getElementById('tx-crop-total-display');
-  if (displayEl) displayEl.innerText = `Rs. ${total.toLocaleString()}`;
-
-  const amountInp = document.getElementById('tx-crop-amount');
-  if (amountInp) amountInp.value = total;
 }
 
 function onTxProductSelected(prodId) {
@@ -1671,9 +1573,8 @@ if (modalTxForm) {
     e.preventDefault();
     if (!activeFarmerIdForLedger) return;
 
-    const isCredit = document.getElementById('radio-tx-credit')?.checked;
-    const isCrop = document.getElementById('radio-tx-crop')?.checked;
-    const type = (isCredit || isCrop) ? 'credit' : 'debit';
+    const isCredit = Boolean(document.getElementById('radio-tx-credit')?.checked);
+    const type = isCredit ? 'credit' : 'debit';
 
     let productName = "";
     let quantity = "";
@@ -1682,33 +1583,7 @@ if (modalTxForm) {
     let category = "";
     let description = "";
 
-    if (isCrop) {
-      const cropSel = document.getElementById('tx-crop-select');
-      const cropName = cropSel.value === 'custom' 
-        ? (document.getElementById('tx-crop-custom-name').value.trim() || 'فصل') 
-        : cropSel.value;
-      const weight = Number(document.getElementById('tx-crop-weight')?.value) || 0;
-      const rate = Number(document.getElementById('tx-crop-rate')?.value) || 0;
-      amount = Number(document.getElementById('tx-crop-amount')?.value) || Math.round(weight * rate);
-      const cropNotes = (document.getElementById('tx-crop-notes')?.value || '').trim();
-
-      if (!cropSel.value) {
-        alert('براہ کرم فروخت شدہ فصل کا نام منتخب کریں۔');
-        cropSel.focus();
-        return;
-      }
-      if (weight <= 0) {
-        alert('براہ کرم فصل کا وزن (من) درج کریں۔');
-        document.getElementById('tx-crop-weight').focus();
-        return;
-      }
-
-      productName = `فروخت شدہ ${cropName}`;
-      quantity = `${weight} من`;
-      unitPrice = rate;
-      category = 'فروخت شدہ فصل جمع';
-      description = `فروخت شدہ ${cropName} (${weight} من @ Rs. ${rate.toLocaleString()} فی من)${cropNotes ? ' - ' + cropNotes : ''}`;
-    } else if (isCredit) {
+    if (isCredit) {
       amount = Number(document.getElementById('tx-credit-amount')?.value) || 0;
       const mode = document.getElementById('tx-credit-mode')?.value;
       const detail = document.getElementById('tx-credit-detail')?.value.trim();
